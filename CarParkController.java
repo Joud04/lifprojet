@@ -23,7 +23,7 @@ public class CarParkController implements Initializable {
     @FXML private TableColumn<ParkingSpace, Integer> zoneColumn;
     @FXML private TableColumn<ParkingSpace, String> spaceIDColumn;
     @FXML private TableColumn<ParkingSpace, Boolean> availabilityColumn;
-    @FXML private TableColumn<ParkingSpace, Vehicle> vehicleColumn;
+    @FXML private TableColumn<ParkingSpace, String> vehicleColumn;
 
     private static final String CARPARK_DATA_FILE = "carpark_data.json";
 
@@ -36,25 +36,19 @@ public class CarParkController implements Initializable {
         zoneColumn.setCellValueFactory(new PropertyValueFactory<>("zone"));
         spaceIDColumn.setCellValueFactory(new PropertyValueFactory<>("spaceID"));
         availabilityColumn.setCellValueFactory(new PropertyValueFactory<>("availability"));
-        vehicleColumn.setCellValueFactory(new PropertyValueFactory<>("vehicle"));
+        vehicleColumn.setCellValueFactory(new PropertyValueFactory<>("vehicleInfo"));
     }
 
     public void resetParkingSpace(ParkingSpace space) {
-        for (ParkingSpace s : carpark) {
-            if (s.getSpaceID().equals(space.getSpaceID())) {
-                s.setVehicle(null);
-                s.setAvailability(true);
-                carparkTable.refresh();
-            }
-        }
+        space.vacate();
+        carparkTable.refresh();
     }
 
     public ParkingSpace setVehicleToSpace(Vehicle vehicle) {
         int zone = getZone(vehicle.getVehicleType());
         ParkingSpace space = getParkingSpace(zone);
         if (space != null) {
-            space.setVehicle(vehicle);
-            space.setAvailability(false);
+            space.occupy(vehicle);
             carparkTable.refresh();
             return space;
         }
@@ -62,12 +56,7 @@ public class CarParkController implements Initializable {
     }
 
     private ParkingSpace getParkingSpace(int zone) {
-        for (ParkingSpace space : carpark) {
-            if (space.getZone() == zone && space.isAvailability()) {
-                return space;
-            }
-        }
-        return null;
+        return carpark.stream().filter(space -> space.getZone() == zone && space.isAvailable()).findFirst().orElse(null);
     }
 
     private int getZone(VehicleType type) {
@@ -81,12 +70,7 @@ public class CarParkController implements Initializable {
     }
 
     private int checkForStandard() {
-        for (int i = 0; i < 2; i++) {
-            if (carpark.get(i).isAvailability()) {
-                return 1;
-            }
-        }
-        return 4;
+        return carpark.stream().limit(2).anyMatch(ParkingSpace::isAvailable) ? 1 : 4;
     }
 
     public void printCarpark() {
