@@ -1,54 +1,58 @@
 package sa4.gestion_parkings.model;
 
-import javafx.scene.paint.Color;
-
 public class ParkingSpace {
-    private final int id;  // Unique identifier for the parking space
-    private boolean isOccupied;  // If the parking space is occupied
-    private Vehicule occupiedBy;  // The vehicle currently occupying the space
+    private final int zone;
+    private final String spaceID;
+    private boolean available;
+    private Vehicle vehicle;
 
-    // Constructor
-    public ParkingSpace(int id) {
-        this.id = id;
-        this.isOccupied = false;
-        this.occupiedBy = null;
+    public ParkingSpace(int zone, String spaceID) {
+        this.zone = zone;
+        this.spaceID = spaceID;
+        this.available = true;
+        this.vehicle = null;
     }
 
-    // Getters and setters
-    public int getId() {
-        return id;
+    public int getZone() {
+        return zone;
     }
 
-    public boolean isOccupied() {
-        return isOccupied;
+    public String getSpaceID() {
+        return spaceID;
     }
 
-    public Vehicule getOccupiedBy() {
-        return occupiedBy;
+    public boolean isAvailable() {
+        return available;
     }
 
-    public void occupy(Vehicule vehicule) {
-        this.isOccupied = true;
-        this.occupiedBy = vehicule;
+    public void setAvailability(boolean available) {
+        this.available = available;
+    }
+
+    public Vehicle getVehicle() {
+        return vehicle;
+    }
+
+    public void setVehicle(Vehicle vehicle) {
+        this.vehicle = vehicle;
+        this.available = (vehicle == null);
+    }
+
+    public void occupy(Vehicle vehicle) {
+        setVehicle(vehicle);
     }
 
     public void vacate() {
-        this.isOccupied = false;
-        this.occupiedBy = null;
+        setVehicle(null);
     }
 
-    // Method to simulate changing the visual representation of the parking space
-    public void updateGUI(Main gui) {
-        int numColumns = (int) Math.ceil(Math.sqrt(Parking.MAX_SPOTS)); // Adjust according to the number of total spots
-        int col = id % numColumns;
-        int row = id / numColumns;
-
-        if (isOccupied) {
-            gui.setRectangleColor(col, row, Color.RED);  // Occupied space (red)
-            gui.setRectangleText(col, row, occupiedBy.getRegistration());
-        } else {
-            gui.setRectangleColor(col, row, Color.GREEN); // Free space (green)
-            gui.setRectangleText(col, row, "");
-        }
+    @Override
+    public String toString() {
+        return "ParkingSpace{" +
+                "zone=" + zone +
+                ", spaceID='" + spaceID + '\'' +
+                ", available=" + available +
+                ", vehicle=" + (vehicle != null ? vehicle.getLicensePlate() : "None") +
+                '}';
     }
 }
