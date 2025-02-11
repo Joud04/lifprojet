@@ -69,19 +69,36 @@ public class SimulationParking extends Application {
         gc.setFill(Color.BLACK);
         gc.fillRect(WIDTH / 2.0 - ROAD_WIDTH / 2.0, 0, ROAD_WIDTH, HEIGHT); // Route verticale
 
-        // Supprimer la route horizontale en commentant ou supprimant la ligne suivante
-        // gc.fillRect(0, HEIGHT / 2.0 - ROAD_WIDTH / 2.0, WIDTH, ROAD_WIDTH); // Route horizontale
+        // Dessiner les routes horizontales pour relier la route verticale aux parkings
+        int parkingWidth = PARKING_COLS * (SLOT_WIDTH + SLOT_MARGIN);
+        int p1Y = PARKING_START_Y + 20 + (PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) / 2;  // Y de P1
+        int p2Y = PARKING_START_Y + 20 + (PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) / 2;  // Y de P2
 
+        // Route horizontale pour P1 (à gauche)
+        gc.fillRect(WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50, p1Y - 20, 60, ROAD_WIDTH); // Relier la route à P1
+        // Route horizontale pour P2 (à droite)
+        gc.fillRect(WIDTH / 2.0 + ROAD_WIDTH / 2.0 - 23, p2Y - 20, 60, ROAD_WIDTH); // Relier la route à P2
+
+        // Ajout des lignes de bordure colorées sur les routes horizontales
+        gc.setStroke(Color.YELLOW); // Couleur choisie pour les bordures
+        gc.setLineWidth(6);
+
+        // Bordure gauche de la route horizontale pour P1
+        gc.strokeLine(WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50, p1Y - 20, WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50, p1Y - 20 + ROAD_WIDTH);
+
+
+
+        // Bordure droite de la route horizontale pour P2
+        gc.strokeLine(WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 37, p2Y - 20, WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 37, p2Y - 20 + ROAD_WIDTH);
+
+        // Ajout des lignes de marquage de route
         gc.setStroke(Color.WHITE);
         gc.setLineWidth(4);
-
         for (int y = 0; y < HEIGHT; y += 40) {
             gc.strokeLine(WIDTH / 2.0 - ROAD_WIDTH / 4.0, y, WIDTH / 2.0 - ROAD_WIDTH / 4.0, y + 20);
             gc.strokeLine(WIDTH / 2.0 + ROAD_WIDTH / 4.0, y, WIDTH / 2.0 + ROAD_WIDTH / 4.0, y + 20);
         }
     }
-
-
     private void drawParkingSlots(GraphicsContext gc) {
         gc.setFill(Color.LIGHTGRAY);
 
@@ -135,7 +152,9 @@ public class SimulationParking extends Application {
             int startX = (int) (rand.nextDouble() * (WIDTH - SLOT_WIDTH));
             int startY = (int) (rand.nextDouble() * (HEIGHT - SLOT_HEIGHT));
 
-            Car car = new Car(startX, startY);
+
+            // Créer la voiture avec les informations du véhicule
+            Car car = new Car(startX, startY, vehicule.getRegistration(), "voiture", vehicule.isAbonne(), vehicule.getPrixPropose());
             cars.add(car);
             root.getChildren().add(car.getImageView());
 
@@ -145,6 +164,8 @@ public class SimulationParking extends Application {
             }
         }
     }
+
+
 
     private List<Vehicule> loadVehicules() {
         List<Vehicule> vehicules = new ArrayList<>();
