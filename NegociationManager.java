@@ -9,45 +9,68 @@ public class NegociationManager {
     private static final Logger LOGGER = Logger.getLogger(NegociationManager.class.getName());
 
     public static boolean negocier(Vehicule vehicule, Parking p1, Parking p2) {
-        double prixP1 = 10.0;
-        double prixP2 = 7.0;
+        double prixInitialP1 = 10.0;
+        double prixInitialP2 = 7.0;
 
         LocalTime heureActuelle = LocalTime.now();
         DayOfWeek jourActuel = LocalDate.now().getDayOfWeek();
 
         // Ajustements des prix pour le week-end et la nuit
         if (jourActuel == DayOfWeek.SATURDAY || jourActuel == DayOfWeek.SUNDAY) {
-            prixP1 += 5;
-            prixP2 += 5;
+            prixInitialP1 += 5;
+            prixInitialP2 += 5;
         }
         if (heureActuelle.isAfter(LocalTime.of(20, 0)) || heureActuelle.isBefore(LocalTime.of(5, 0))) {
-            prixP1 += 2;
-            prixP2 += 2;
+            prixInitialP1 += 2;
+            prixInitialP2 += 2;
         }
 
         // Réduction pour les abonnés
         if (vehicule.isAbonne()) {
-            prixP1 *= 0.6;
-            prixP2 *= 0.6;
+            prixInitialP1 *= 0.6;
+            prixInitialP2 *= 0.6;
         }
 
-        // Vérification de la disponibilité des places et du prix
-        if (p1 != null && p1.isPlaceDisponible() && vehicule.getPrixPropose() >= prixP1) {
-            LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se gare dans le parking P1 (prix proposé : " + vehicule.getPrixPropose() + "€).");
-            p1.stationner(vehicule);
-            return true;
-        }
-        else if (p2 != null) { // Vérifier que p2 n'est pas null avant d'y accéder
-            if (p2.isPlaceDisponible() && vehicule.getPrixPropose() >= prixP2) {
-                LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se gare dans le parking P2 (prix proposé : " + vehicule.getPrixPropose() + "€).");
+        // Négociation pour P1
+        double prixFinalP1 = negocierPrix(vehicule, p1, prixInitialP1);
+
+        // Si la négociation avec P1 échoue, essayer avec P2
+        if (prixFinalP1 == -1 && p2 != null) {
+            double prixFinalP2 = negocierPrix(vehicule, p2, prixInitialP2);
+            if (prixFinalP2 != -1) {
+                LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se gare dans le parking " + p2.getNom() + " au prix de " + prixFinalP2 + "€.");
                 p2.stationner(vehicule);
                 return true;
             }
-        } else {
-            LOGGER.severe("❌ ERREUR : Le parking P2 est null ! Vérifiez son initialisation.");
+        } else if (prixFinalP1 != -1) {
+            LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se gare dans le parking " + p1.getNom() + " au prix de " + prixFinalP1 + "€.");
+            p1.stationner(vehicule);
+            return true;
         }
 
-        LOGGER.info("❌ Le véhicule " + vehicule.getRegistration() + " ne peut pas se garer, prix proposé trop bas ou pas de place disponible.");
+        LOGGER.info("❌ Le véhicule " + vehicule.getRegistration() + " ne peut pas se garer.");
         return false;
+    }
+
+    private static double negocierPrix(Vehicule vehicule, Parking parking, double prixInitial) {
+        double prixPropose = vehicule.getPrixPropose();
+        double prixParking = prixInitial;
+        int tours = 0;
+        final int MAX_TOURS = 3;
+
+        while (tours < MAX_TOURS) {
+            LOGGER.info("Tour " + (tours + 1) + " - " + parking.getNom() + " propose : " + prixParking + "€, " +
+                    vehicule.getRegistration() + " propose : " + prixPropose + "€");
+
+            if (prixPropose >= prixParking) {
+                return prixParking;
+            }
+
+            prixParking = parking.reduirePrix(prixParking);
+            prixPropose = vehicule.augmenterPrixPropose();
+            tours++;
+        }
+
+        return -1; // Échec de la négociation
     }
 }
