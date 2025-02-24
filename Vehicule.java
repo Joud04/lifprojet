@@ -1,36 +1,26 @@
 package sa4.gestion_parkings;
 
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
+import java.util.Random;
+import java.util.logging.Logger;
 
-public class Vehicule {
-    private String registration;
-    private String type; // voiture uniquement
-    private boolean isAbonne;
-    private double prixPropose;
-    private Circle representation;
-    private double positionX;
-    private double positionY;
+public class Vehicule extends Thread {
+    private static final Logger LOGGER = Logger.getLogger(Vehicule.class.getName());
 
-    public Vehicule(String registration, String type, boolean isAbonne, double prixPropose) {
-        if (!estTypeValide(type)) {
-            throw new IllegalArgumentException("Type de véhicule invalide : " + type);
-        }
+    private final String registration;
+    private final boolean isAbonne;
+    private final double prixPropose;
+    private Parking parking; // Changer de final à non-final pour pouvoir modifier la valeur
+    private int place;
+
+    public Vehicule(String registration, boolean isAbonne, double prixPropose, Parking parking) {
         this.registration = registration;
-        this.type = "voiture"; // Forcer le type à voiture
         this.isAbonne = isAbonne;
         this.prixPropose = prixPropose;
-        this.positionX = 50; // Position initiale
-        this.positionY = 50;
-        this.representation = creerRepresentationGraphique();
+        this.parking = parking;
     }
 
     public String getRegistration() {
         return registration;
-    }
-
-    public String getType() {
-        return type;
     }
 
     public boolean isAbonne() {
@@ -41,58 +31,38 @@ public class Vehicule {
         return prixPropose;
     }
 
-    public Circle getRepresentation() {
-        return representation;
+    public int getPlace() {
+        return place;
     }
 
-    public double getPositionX() {
-        return positionX;
+    public void setPlace(int place) {
+        this.place = place;
     }
 
-    public double getPositionY() {
-        return positionY;
+    public Parking getAssignedParking() {
+        return parking; // Retourner le parking assigné
     }
 
-    public void setPosition(double x, double y) {
-        this.positionX = x;
-        this.positionY = y;
-        this.representation.setCenterX(x);
-        this.representation.setCenterY(y);
+    public void setAssignedParking(Parking parking) {
+        this.parking = parking; // Modifier le parking assigné
     }
 
-    private Circle creerRepresentationGraphique() {
-        Circle circle = new Circle(10); // Rayon de 10 pixels
-        circle.setFill(Color.BLUE); // Couleur des voitures
-        circle.setStroke(Color.BLACK);
-        return circle;
+    @Override
+    public void run() {
+        try {
+            parking.stationner(this);
+
+            Random random = new Random();
+            Thread.sleep(random.nextInt(2000) + 10000);
+
+            parking.sortir(this);
+        } catch (Exception e) {
+            LOGGER.warning("Erreur lors du stationnement du véhicule " + registration + " : " + e.getMessage());
+        }
     }
 
-    public void deplacerVers(double destinationX, double destinationY, double vitesse) {
-        Thread thread = new Thread(() -> {
-            while (Math.abs(positionX - destinationX) > 1 || Math.abs(positionY - destinationY) > 1) {
-                double deltaX = destinationX - positionX;
-                double deltaY = destinationY - positionY;
-                double distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-                double stepX = (deltaX / distance) * vitesse;
-                double stepY = (deltaY / distance) * vitesse;
-
-                positionX += stepX;
-                positionY += stepY;
-
-                representation.setCenterX(positionX);
-                representation.setCenterY(positionY);
-
-                try {
-                    Thread.sleep(30);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }
-        });
-        thread.start();
-    }
-
-    public static boolean estTypeValide(String type) {
-        return type.equalsIgnoreCase("voiture");
+    public double augmenterPrixPropose() {
+        return this.prixPropose * 1.05;
     }
 }
+
