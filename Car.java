@@ -1,8 +1,12 @@
 package sa4.gestion_parkings;
+
 import javafx.animation.TranslateTransition;
-import javafx.scene.control.Alert;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.stage.Stage;
 import javafx.util.Duration;
 
 public class Car {
@@ -12,12 +16,16 @@ public class Car {
     private String type;
     private boolean abonne;
     private double prixPropose;
-    private Alert alert;
+    private Stage detailStage;
+    private double originalX;
+    private double originalY;
+    private double originalWidth;
+    private double originalHeight;
 
     // Constructeur modifié pour inclure les détails du véhicule
     public Car(double x, double y, String immatriculation, String type, boolean abonne, double prixPropose) {
         try {
-            image = new Image("file:/home/aazerkane/lifprojet_sa4/src/main/resources/data/car.png", true); // true pour transparent
+            image = new Image("file:/home/aazerkane/lifprojet_sa4/src/main/resources/data/car-removebg-preview.png", true); // true pour transparent
         } catch (Exception e) {
             System.err.println("Erreur : Impossible de charger l'image du véhicule.");
             e.printStackTrace();
@@ -28,12 +36,16 @@ public class Car {
         this.type = type;
         this.abonne = abonne;
         this.prixPropose = prixPropose;
+        this.originalX = x;
+        this.originalY = y;
+        this.originalWidth = 30;  // Exemple de largeur par défaut
+        this.originalHeight = 50; // Exemple de hauteur par défaut
 
         imageView = new ImageView(image);
-        imageView.setFitWidth(30);
-        imageView.setFitHeight(50);
         imageView.setX(x);
         imageView.setY(y);
+        imageView.setFitWidth(originalWidth);
+        imageView.setFitHeight(originalHeight);
 
         // Ajouter un événement de survol de la souris pour afficher les détails
         imageView.setOnMouseEntered(event -> afficherDetails());
@@ -42,26 +54,66 @@ public class Car {
         imageView.setOnMouseExited(event -> fermerDetails());
     }
 
-    // Méthode pour afficher les détails dans une fenêtre pop-up
+    // Méthode pour afficher les détails dans une fenêtre personnalisée
     private void afficherDetails() {
-        alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Détails du véhicule");
-        alert.setHeaderText("Informations sur le véhicule : " + immatriculation);
+        // Création d'une nouvelle fenêtre (Stage) pour afficher les détails
+        if (detailStage == null || !detailStage.isShowing()) { // Vérifier si la fenêtre est fermée avant de la recréer
+            detailStage = new Stage();
+            detailStage.setTitle("Détails du véhicule");
 
-        String details = "Immatriculation : " + immatriculation + "\n" +
-                "Type : " + type + "\n" +
-                "Abonné : " + (abonne ? "Oui" : "Non") + "\n" +
-                "Prix proposé : " + prixPropose;
+            // Créer un VBox pour afficher le texte
+            VBox vbox = new VBox();
+            vbox.setSpacing(10);
 
-        alert.setContentText(details);
-        alert.show();
+            // Créer un Label pour afficher les informations du véhicule
+            Label detailsLabel = new Label();
+            String details = "Immatriculation : " + immatriculation + "\n" +
+                    "Type : " + type + "\n" +
+                    "Abonné : " + (abonne ? "Oui" : "Non") + "\n" +
+                    "Prix proposé : " + prixPropose;
+            detailsLabel.setText(details);
+
+            vbox.getChildren().add(detailsLabel);
+
+            // Créer la scène et l'ajouter au stage
+            Scene scene = new Scene(vbox, 300, 150);
+            detailStage.setScene(scene);
+
+            // Positionner la fenêtre près de la voiture (en ajustant la position)
+            detailStage.setX(imageView.getX() + imageView.getFitWidth());
+            detailStage.setY(imageView.getY());
+
+            // Afficher la fenêtre
+            detailStage.show();
+        }
     }
 
-    // Méthode pour fermer l'alerte quand la souris quitte le véhicule
+    // Méthode pour fermer la fenêtre quand la souris quitte le véhicule
     private void fermerDetails() {
-        if (alert != null) {
-            alert.close();  // Fermer l'alerte immédiatement
+        if (detailStage != null && detailStage.isShowing()) {
+            detailStage.close();  // Fermer la fenêtre
+            detailStage = null;   // Réinitialiser l'objet pour permettre la réouverture
         }
+    }
+
+    // Méthode pour simuler le mouvement de la voiture
+    public void animateMovement(double toX, double toY) {
+        TranslateTransition transition = new TranslateTransition(Duration.seconds(2), imageView); // Durée de l'animation
+        transition.setToX(toX);
+        transition.setToY(toY);
+        transition.setCycleCount(1); // L'animation se joue une seule fois
+        transition.setAutoReverse(true); // Permet à l'animation de revenir à son point de départ
+        transition.play();
+    }
+
+    // Méthode pour un mouvement continu de la voiture
+    public void animateContinuousMovement(double toX, double toY) {
+        TranslateTransition transition = new TranslateTransition(Duration.seconds(2), imageView); // Durée de l'animation
+        transition.setToX(toX);
+        transition.setToY(toY);
+        transition.setCycleCount(TranslateTransition.INDEFINITE); // L'animation boucle
+        transition.setAutoReverse(true); // Permet à l'animation de revenir à son point de départ
+        transition.play();
     }
 
     public ImageView getImageView() {
@@ -74,4 +126,17 @@ public class Car {
         transition.setToY(y - imageView.getY());
         transition.play();
     }
+    public void updatePosition(double newX, double newY, double widthFactor, double heightFactor) {
+        imageView.setX(newX);
+        imageView.setY(newY);
+        imageView.setFitWidth(originalWidth * widthFactor);
+        imageView.setFitHeight(originalHeight * heightFactor);
+    }
+    public double getOriginalY() {
+        return originalY;
+    }
+    public double getOriginalX() {
+        return originalX;
+    }
+
 }
