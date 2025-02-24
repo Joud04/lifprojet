@@ -48,100 +48,104 @@ public class SimulationParking extends Application {
         cars = new ArrayList<>();
         parkings = new ArrayList<>();
 
-        drawParkingLayout();
+        drawParkingLayout();  // Appel directement dans start() pour dessiner tout en un
+
         generateCars();
 
-        Scene scene = new Scene(root, WIDTH, HEIGHT);
+        Scene scene = new Scene(root);
+        scene.widthProperty().addListener((observable, oldWidth, newWidth) -> resizeCanvas());
+        scene.heightProperty().addListener((observable, oldHeight, newHeight) -> resizeCanvas());
+
         primaryStage.setTitle("Simulation de Parking");
         primaryStage.setScene(scene);
         primaryStage.show();
     }
 
-    private void drawParkingLayout() {
+    private void resizeCanvas() {
+        canvas.setWidth(root.getWidth());
+        canvas.setHeight(root.getHeight());
+        drawParkingLayout();  // Redessiner le parking pour s'adapter à la nouvelle taille
+        updateCarPositions(); // Mettre à jour les voitures
+    }
+
+
+    private synchronized void drawParkingLayout() {
         GraphicsContext gc = canvas.getGraphicsContext2D();
+        double widthFactor = canvas.getWidth() / (double) WIDTH;
+        double heightFactor = canvas.getHeight() / (double) HEIGHT;
+
         gc.setFill(Color.DARKGRAY);
-        gc.fillRect(0, 0, WIDTH, HEIGHT);
+        gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
 
-        drawRoads(gc);  // Garde la route verticale, mais on supprime la route horizontale
-        drawParkingSlots(gc);
-    }
-    private void drawRoads(GraphicsContext gc) {
-        gc.setFill(Color.BLACK);
-        gc.fillRect(WIDTH / 2.0 - ROAD_WIDTH / 2.0, 0, ROAD_WIDTH, HEIGHT); // Route verticale
+        drawRoads(gc, widthFactor, heightFactor);
 
-        // Dessiner les routes horizontales pour relier la route verticale aux parkings
-        int parkingWidth = PARKING_COLS * (SLOT_WIDTH + SLOT_MARGIN);
-        int p1Y = PARKING_START_Y + 20 + (PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) / 2;  // Y de P1
-        int p2Y = PARKING_START_Y + 20 + (PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) / 2;  // Y de P2
-
-        // Route horizontale pour P1 (à gauche)
-        gc.fillRect(WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50, p1Y - 20, 60, ROAD_WIDTH); // Relier la route à P1
-        // Route horizontale pour P2 (à droite)
-        gc.fillRect(WIDTH / 2.0 + ROAD_WIDTH / 2.0 - 23, p2Y - 20, 60, ROAD_WIDTH); // Relier la route à P2
-
-        // Ajout des lignes de bordure colorées sur les routes horizontales
-        gc.setStroke(Color.YELLOW); // Couleur choisie pour les bordures
-        gc.setLineWidth(6);
-
-        // Bordure gauche de la route horizontale pour P1
-        gc.strokeLine(WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50, p1Y - 20, WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50, p1Y - 20 + ROAD_WIDTH);
-
-
-
-        // Bordure droite de la route horizontale pour P2
-        gc.strokeLine(WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 37, p2Y - 20, WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 37, p2Y - 20 + ROAD_WIDTH);
-
-        // Ajout des lignes de marquage de route
-        gc.setStroke(Color.WHITE);
-        gc.setLineWidth(4);
-        for (int y = 0; y < HEIGHT; y += 40) {
-            gc.strokeLine(WIDTH / 2.0 - ROAD_WIDTH / 4.0, y, WIDTH / 2.0 - ROAD_WIDTH / 4.0, y + 20);
-            gc.strokeLine(WIDTH / 2.0 + ROAD_WIDTH / 4.0, y, WIDTH / 2.0 + ROAD_WIDTH / 4.0, y + 20);
-        }
-    }
-    private void drawParkingSlots(GraphicsContext gc) {
+        // Dessiner directement les places de parking sans appeler une méthode externe
         gc.setFill(Color.LIGHTGRAY);
 
-        // Calculer la largeur et la hauteur du parking
-        int parkingWidth = PARKING_COLS * (SLOT_WIDTH + SLOT_MARGIN);
-        int parkingHeight = PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN);
+        // Calcul de la largeur et de la hauteur des parkings avec mise à l'échelle
+        int parkingWidth = (int) ((PARKING_COLS * (SLOT_WIDTH + SLOT_MARGIN)) * widthFactor);
+        int parkingHeight = (int) ((PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) * heightFactor);
 
-        // Position des 2 parkings côte à côte
-        int[][] parkingPositions = {
-                {PARKING_START_X, PARKING_START_Y},  // p1 (à gauche)
-                {PARKING_START_X + parkingWidth + 190, PARKING_START_Y}  // p2 (à droite, après p1 avec un espacement de 50)
-        };
+        // Calcul de la position du parking de droite en fonction de la largeur du canevas
+        // Calcul correct de la position de départ du parking de droite
+        int rightParkingStartX = (int) (WIDTH - PARKING_START_X - (PARKING_COLS * (SLOT_WIDTH + SLOT_MARGIN)));
 
-        // Création des parkings
+// Création des parkings et des places de stationnement
         for (int p = 0; p < 2; p++) {
-            int startX = parkingPositions[p][0];
-            int startY = parkingPositions[p][1];
-
-            // Création du parking et ajout à la liste
-            Parking parking = new Parking(p + 1, startX, startY, new StrategiePremierLibre(), new Main(), 1);
-            parkings.add(parking);
-
-            // Décalage des emplacements des places de parking pour mieux les contenir dans le cadre
-            int offsetX = startX + 20;  // Décalage horizontal
-            int offsetY = startY + 20;  // Décalage vertical
+            // Définir la position de départ pour chaque parking (gauche ou droite)
+            int startX = (p == 0) ? PARKING_START_X : rightParkingStartX;
+            int startY = (int) (PARKING_START_Y * heightFactor);
 
             // Dessiner les places de parking
             for (int row = 0; row < PARKING_ROWS; row++) {
                 for (int col = 0; col < PARKING_COLS; col++) {
-                    // Nouvelle position pour chaque place
-                    double x = offsetX + col * (SLOT_WIDTH + SLOT_MARGIN);
-                    double y = offsetY + row * (SLOT_HEIGHT + SLOT_MARGIN);
+                    // Calculer la position de chaque place de parking avec mise à l'échelle
+                    double x = startX + col * (SLOT_WIDTH + SLOT_MARGIN);//modifier positionnemnt vers la gauche
+                    double y = startY +20 + row * (SLOT_HEIGHT + SLOT_MARGIN);//modifier positionnement de haut si on veut le rendre en haut ou bas avec le +20
 
                     // Dessiner la place de parking
-                    gc.fillRect(x, y, SLOT_WIDTH, SLOT_HEIGHT);
+                    gc.fillRect(x * widthFactor, y * heightFactor, SLOT_WIDTH * widthFactor, SLOT_HEIGHT * heightFactor);
                     gc.setStroke(Color.WHITE);
-                    gc.strokeRect(x, y, SLOT_WIDTH, SLOT_HEIGHT);
+                    gc.strokeRect(x * widthFactor, y * heightFactor, SLOT_WIDTH * widthFactor, SLOT_HEIGHT * heightFactor);
                 }
             }
         }
+
     }
 
 
+    private void drawRoads(GraphicsContext gc, double widthFactor, double heightFactor) {
+        gc.setFill(Color.BLACK);
+        gc.fillRect((WIDTH / 2.0 - ROAD_WIDTH / 2.0) * widthFactor, 0, ROAD_WIDTH * widthFactor, canvas.getHeight());
+
+        // Dessiner les routes horizontales
+        int parkingWidth = PARKING_COLS * (SLOT_WIDTH + SLOT_MARGIN);
+        int p1Y = (int) ((PARKING_START_Y + 20 + (PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) / 2) * heightFactor);
+        int p2Y = (int) ((PARKING_START_Y + 20 + (PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) / 2) * heightFactor);
+
+        // Route horizontale pour P1 (à gauche)
+        gc.fillRect((WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50) * widthFactor, p1Y - 20, 60 * widthFactor, ROAD_WIDTH * heightFactor);
+        // Route horizontale pour P2 (à droite)
+        gc.fillRect((WIDTH / 2.0 + ROAD_WIDTH / 2.0 - 23) * widthFactor, p2Y - 20, 60 * widthFactor, ROAD_WIDTH * heightFactor);
+
+        // Bordures et marquages des routes
+        gc.setStroke(Color.YELLOW);
+        gc.setLineWidth(6 * Math.min(widthFactor, heightFactor));
+
+        // Bordures
+        gc.strokeLine((WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50) * widthFactor, p1Y - 20,
+                (WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50) * widthFactor, (p1Y - 20) + ROAD_WIDTH * heightFactor);
+
+        gc.strokeLine((WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 37) * widthFactor, p2Y - 20,
+                (WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 37) * widthFactor, (p2Y - 20) + ROAD_WIDTH * heightFactor);
+
+        gc.setStroke(Color.WHITE);
+        gc.setLineWidth(4 * Math.min(widthFactor, heightFactor));
+        for (int y = 0; y < canvas.getHeight(); y += 40) {
+            gc.strokeLine((WIDTH / 2.0 - ROAD_WIDTH / 4.0) * widthFactor, y, (WIDTH / 2.0 - ROAD_WIDTH / 4.0) * widthFactor, y + 20);
+            gc.strokeLine((WIDTH / 2.0 + ROAD_WIDTH / 4.0) * widthFactor, y, (WIDTH / 2.0 + ROAD_WIDTH / 4.0) * widthFactor, y + 20);
+        }
+    }
 
 
     private void generateCars() {
@@ -151,7 +155,6 @@ public class SimulationParking extends Application {
         for (Vehicule vehicule : vehicules) {
             int startX = (int) (rand.nextDouble() * (WIDTH - SLOT_WIDTH));
             int startY = (int) (rand.nextDouble() * (HEIGHT - SLOT_HEIGHT));
-
 
             // Créer la voiture avec les informations du véhicule
             Car car = new Car(startX, startY, vehicule.getRegistration(), "voiture", vehicule.isAbonne(), vehicule.getPrixPropose());
@@ -164,8 +167,6 @@ public class SimulationParking extends Application {
             }
         }
     }
-
-
 
     private List<Vehicule> loadVehicules() {
         List<Vehicule> vehicules = new ArrayList<>();
@@ -198,4 +199,15 @@ public class SimulationParking extends Application {
         }
         return null;  // Aucun parking trouvé
     }
+    private void updateCarPositions() {
+        double widthFactor = canvas.getWidth() / (double) WIDTH;
+        double heightFactor = canvas.getHeight() / (double) HEIGHT;
+
+        for (Car car : cars) {
+            double newX = car.getOriginalX() * widthFactor;
+            double newY = car.getOriginalY() * heightFactor;
+            car.updatePosition(newX, newY, widthFactor, heightFactor);
+        }
+    }
+
 }
