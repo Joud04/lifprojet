@@ -1,5 +1,6 @@
 package sa4.gestion_parkings;
 
+import java.util.List;
 import java.util.Random;
 import java.util.logging.Logger;
 
@@ -8,15 +9,15 @@ public class Vehicule extends Thread {
 
     private final String registration;
     private final boolean isAbonne;
-    private final double prixPropose;
-    private Parking parking; // Changer de final à non-final pour pouvoir modifier la valeur
-    private int place;
+    private double prixPropose;
+    private Parking parking;
+    private final List<Parking> parkings; // Liste des parkings disponibles
 
-    public Vehicule(String registration, boolean isAbonne, double prixPropose, Parking parking) {
+    public Vehicule(String registration, boolean isAbonne, double prixPropose, List<Parking> parkings) {
         this.registration = registration;
         this.isAbonne = isAbonne;
         this.prixPropose = prixPropose;
-        this.parking = parking;
+        this.parkings = parkings;
     }
 
     public String getRegistration() {
@@ -31,38 +32,32 @@ public class Vehicule extends Thread {
         return prixPropose;
     }
 
-    public int getPlace() {
-        return place;
-    }
-
-    public void setPlace(int place) {
-        this.place = place;
-    }
-
-    public Parking getAssignedParking() {
-        return parking; // Retourner le parking assigné
-    }
-
-    public void setAssignedParking(Parking parking) {
-        this.parking = parking; // Modifier le parking assigné
-    }
-
     @Override
     public void run() {
         try {
-            parking.stationner(this);
+            LOGGER.info("🚗 Le véhicule " + registration + " démarre depuis le point d'entrée.");
+            Thread.sleep(2000);  // Attente entre les entrées
 
-            Random random = new Random();
-            Thread.sleep(random.nextInt(2000) + 10000);
+            NegociationManager negociationManager = new NegociationManager();
+            this.parking = negociationManager.trouverParking(this, parkings);
 
-            parking.sortir(this);
+            if (this.parking != null) {
+                LOGGER.info("🚗 Le véhicule " + registration + " se dirige vers le parking " + parking.getNom());
+                Thread.sleep(3000);  // Simule le trajet vers le parking
+
+                parking.stationner(this);
+                Thread.sleep(Long.MAX_VALUE);  // Reste stationné indéfiniment (véhicule ne quitte jamais)
+
+            } else {
+                LOGGER.info("❌ Le véhicule " + registration + " ne trouve pas de place et quitte la simulation.");
+            }
         } catch (Exception e) {
             LOGGER.warning("Erreur lors du stationnement du véhicule " + registration + " : " + e.getMessage());
         }
     }
 
+
     public double augmenterPrixPropose() {
-        return this.prixPropose * 1.05;
+        return this.prixPropose * 1.05; // Augmente le prix de 5% en cas de négociation
     }
 }
-
