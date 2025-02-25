@@ -63,36 +63,44 @@ public class Parking {
 
     // Méthode pour vérifier s'il y a des places disponibles
     public boolean isPlaceDisponible() {
-        boolean available = false;
+        LOGGER.info("Vérification des places disponibles dans le parking " + nom);
         for (boolean place : placesOccupe) {
-            if (!place) { // Si une place est libre
-                available = true;
-                break;
+            if (!place) {
+                LOGGER.info("Une place est disponible dans le parking " + nom);
+                return true;
             }
         }
-        LOGGER.info("État des places : " + placesOccupe.toString() + " -> " + (available ? "Place disponible" : "Aucune place disponible"));
-        return available;
+        LOGGER.info("Aucune place disponible dans le parking " + nom);
+        return false;
     }
+
+
 
     // Méthode pour stationner un véhicule
     public void stationner(Vehicule vehicule) {
-        LOGGER.info("Le véhicule " + vehicule.getRegistration() + " essaie de stationner.");
+        LOGGER.info("Le véhicule " + vehicule.getRegistration() + " essaie de stationner dans le parking " + nom);
 
         try {
-            if (syncStrategy == 1) placesSemaphore.acquire();  // Empêche d'autres véhicules d'entrer
+            if (syncStrategy == 1) placesSemaphore.acquire(); // Empêche d'autres véhicules d'entrer
             else if (syncStrategy == 2) placesLock.lock();
 
-            int place = strategy.trouverPlace(tempPlace, placesOccupe, nbrPlaces);
-            if (place == -1) {
-                LOGGER.warning("❌ Pas de place disponible pour le véhicule " + vehicule.getRegistration());
-            } else {
-                LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se gare à la place " + place);
-                placesOccupe.set(place, true);
+            for (int i = 0; i < nbrPlaces; i++) {
+                if (!placesOccupe.get(i)) { // Trouve une place libre
+                    placesOccupe.set(i, true); // Marque la place comme occupée
+                    LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() +
+                            " s'est garé à la place " + i + " dans le parking " + nom);
+                    return;
+                }
             }
+
+            LOGGER.warning("❌ Pas de place disponible pour le véhicule " + vehicule.getRegistration());
         } catch (InterruptedException e) {
             LOGGER.warning("Erreur de synchronisation pendant le stationnement du véhicule.");
+        } finally {
+            if (syncStrategy == 2) placesLock.unlock();
         }
     }
+
 
     // Méthode pour libérer la place d'un véhicule
     public String getNom() {
