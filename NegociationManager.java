@@ -75,11 +75,19 @@ public class NegociationManager {
         return -1; // Échec de la négociation
     }
     public static Parking trouverParking(Vehicule vehicule, List<Parking> parkings) {
+        LOGGER.info("Recherche d'un parking pour le véhicule " + vehicule.getRegistration());
+
         for (Parking parking : parkings) {
+            LOGGER.info("Vérification du parking " + parking.getNom());
             if (parking.isPlaceDisponible()) {
-                return parking;
+                LOGGER.info("Parking trouvé : " + parking.getNom());
+                return parking; // Retourne le premier parking avec une place libre
             }
         }
+
+        LOGGER.warning("Aucun parking disponible trouvé pour le véhicule " + vehicule.getRegistration());
         return null; // Aucun parking disponible
     }
+
+
 }
