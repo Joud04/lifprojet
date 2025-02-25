@@ -155,7 +155,6 @@ public class SimulationParking extends Application {
 
     private void generateCars() {
         List<Vehicule> vehicules = loadVehicules(); // Charger les véhicules depuis le fichier
-        Random rand = new Random();
 
         new Thread(() -> { // Thread séparé pour gérer l'entrée des voitures
             for (Vehicule vehicule : vehicules) {
@@ -164,41 +163,33 @@ public class SimulationParking extends Application {
                     double startX = WIDTH / 2.0 - 15; // Centrer sur la route
                     double startY = HEIGHT - 50;     // Bas de la fenêtre
 
-                    // Créer une voiture avec les informations du véhicule
                     Car car = new Car(startX, startY, vehicule.getRegistration(), "voiture", vehicule.isAbonne(), vehicule.getPrixPropose());
                     cars.add(car);
 
                     javafx.application.Platform.runLater(() -> root.getChildren().add(car.getImageView()));
 
-                    // Animation : suivre la flèche verte (monter verticalement)
-                    car.driveTo(startX, HEIGHT / 2.0);
+                    car.driveTo(startX, HEIGHT / 2.0); // Animation : suivre la flèche verte
 
-                    // Temps pour atteindre le centre de la route
-                    Thread.sleep(3000);
+                    Thread.sleep(3000); // Temps pour atteindre le centre de la route
 
-                    // Négocier une place via NegociationManager
                     Parking assignedParking = NegociationManager.trouverParking(vehicule, parkings);
                     if (assignedParking != null) {
                         LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se dirige vers le parking " + assignedParking.getNom());
 
-                        // Déterminer si le parking est P1 ou P2 pour suivre la bonne flèche
                         if (assignedParking.getNom().equals("P1")) {
                             car.driveTo(WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50, HEIGHT / 2.0); // Suivre la flèche bleue
-                            Thread.sleep(2000); // Attendre avant d'aller à la place
-                            car.driveTo(assignedParking.getX(), assignedParking.getY());   // Aller à la place dans P1
+                            Thread.sleep(2000);
+                            car.driveTo(assignedParking.getX(), assignedParking.getY());
                         } else if (assignedParking.getNom().equals("P2")) {
                             car.driveTo(WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 50, HEIGHT / 2.0); // Suivre la flèche orange
-                            Thread.sleep(2000); // Attendre avant d'aller à la place
-                            car.driveTo(assignedParking.getX(), assignedParking.getY());   // Aller à la place dans P2
+                            Thread.sleep(2000);
+                            car.driveTo(assignedParking.getX(), assignedParking.getY());
                         }
 
-                        // Stationner après avoir atteint le parking
-                        assignedParking.stationner(vehicule);
+                        assignedParking.stationner(vehicule); // Stationner après avoir atteint le parking
                     } else {
                         LOGGER.info("❌ Le véhicule " + vehicule.getRegistration() + " ne trouve pas de place et quitte.");
-
-                        // Animation : suivre la flèche violette pour quitter par le haut
-                        car.driveTo(WIDTH / 2.0 - 15, 0); // Quitter par le haut
+                        car.driveTo(WIDTH / 2.0 - 15, 0); // Animation : suivre la flèche violette pour quitter par le haut
                     }
 
                     Thread.sleep(2000); // Délai avant l'apparition du prochain véhicule
@@ -208,6 +199,7 @@ public class SimulationParking extends Application {
             }
         }).start();
     }
+
 
 
 
