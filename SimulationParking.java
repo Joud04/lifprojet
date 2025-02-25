@@ -48,7 +48,11 @@ public class SimulationParking extends Application {
         root.getChildren().add(canvas);
         cars = new ArrayList<>();
         parkings = new ArrayList<>();
-
+        // Initialiser les parkings
+        Parking p1 = new Parking("P1", PARKING_ROWS * PARKING_COLS, 100, 100, null, null, 1);
+        Parking p2 = new Parking("P2", PARKING_ROWS * PARKING_COLS, 800, 100, null, null, 1);
+        parkings.add(p1);
+        parkings.add(p2);
         drawParkingLayout();  // Appel directement dans start() pour dessiner tout en un
 
         generateCars();
