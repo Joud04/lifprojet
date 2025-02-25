@@ -4,6 +4,7 @@ import java.time.LocalTime;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.logging.Logger;
+import java.util.List;
 
 public class NegociationManager {
     private static final Logger LOGGER = Logger.getLogger(NegociationManager.class.getName());
@@ -72,5 +73,13 @@ public class NegociationManager {
         }
 
         return -1; // Échec de la négociation
+    }
+    public static Parking trouverParking(Vehicule vehicule, List<Parking> parkings) {
+        for (Parking parking : parkings) {
+            if (parking.isPlaceDisponible()) {
+                return parking;
+            }
+        }
+        return null; // Aucun parking disponible
     }
 }
