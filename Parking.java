@@ -79,7 +79,7 @@ public class Parking {
         LOGGER.info("Le véhicule " + vehicule.getRegistration() + " essaie de stationner.");
 
         try {
-            if (syncStrategy == 1) placesSemaphore.acquire();
+            if (syncStrategy == 1) placesSemaphore.acquire();  // Empêche d'autres véhicules d'entrer
             else if (syncStrategy == 2) placesLock.lock();
 
             int place = strategy.trouverPlace(tempPlace, placesOccupe, nbrPlaces);
@@ -88,21 +88,13 @@ public class Parking {
             } else {
                 LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se gare à la place " + place);
                 placesOccupe.set(place, true);
-                // Suppression des appels aux méthodes setRectangleColor et setRectangleText
             }
         } catch (InterruptedException e) {
             LOGGER.warning("Erreur de synchronisation pendant le stationnement du véhicule.");
-        } finally {
-            if (syncStrategy == 1) placesSemaphore.release();
-            else if (syncStrategy == 2) placesLock.unlock();
         }
     }
 
     // Méthode pour libérer la place d'un véhicule
-    public void sortir(Vehicule vehicule) {
-        vehicule.setPlace(-1);  // Exemple de libération de la place
-        LOGGER.info("Le véhicule " + vehicule.getRegistration() + " est sorti du parking.");
-    }
     public String getNom() {
         return nom;
     }
