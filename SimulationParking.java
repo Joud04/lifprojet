@@ -22,10 +22,10 @@ public class SimulationParking extends Application {
     private static final int WIDTH = 1200;
     private static final int HEIGHT = 800;
     private static final int PARKING_ROWS = 12;
-    private static final int PARKING_COLS = 12;
-    private static final int SLOT_WIDTH = 35;
-    private static final int SLOT_HEIGHT = 55;
-    private static final int SLOT_MARGIN = 5;
+    public static final int PARKING_COLS = 12;
+    public static final int SLOT_WIDTH = 35;
+    public static final int SLOT_HEIGHT = 55;
+    public static final int SLOT_MARGIN = 5;
     private static final int ROAD_WIDTH = 100;
     private static final int PARKING_START_X = 1;
     private static final int PARKING_START_Y = 1;
@@ -176,20 +176,27 @@ public class SimulationParking extends Application {
                     if (assignedParking != null) {
                         LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se dirige vers le parking " + assignedParking.getNom());
 
+                        // Déterminer le chemin en fonction du parking assigné
                         if (assignedParking.getNom().equals("P1")) {
                             car.driveTo(WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50, HEIGHT / 2.0); // Suivre la flèche bleue
                             Thread.sleep(2000);
-                            car.driveTo(assignedParking.getX(), assignedParking.getY());
                         } else if (assignedParking.getNom().equals("P2")) {
                             car.driveTo(WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 50, HEIGHT / 2.0); // Suivre la flèche orange
                             Thread.sleep(2000);
-                            car.driveTo(assignedParking.getX(), assignedParking.getY());
                         }
 
-                        assignedParking.stationner(vehicule); // Stationner après avoir atteint le parking
+                        // Obtenir un emplacement libre dans le parking assigné
+                        double[] emplacement = assignedParking.getEmplacementLibre();
+                        if (emplacement != null) {
+                            car.driveTo(emplacement[0], emplacement[1]); // Se diriger vers l'emplacement
+                            assignedParking.stationner(vehicule);       // Stationner après avoir atteint le parking
+                        } else {
+                            LOGGER.warning("❌ Pas de place disponible pour le véhicule " + vehicule.getRegistration());
+                            car.driveTo(WIDTH / 2.0 - 15, 0);          // Quitter si aucun emplacement n'est disponible
+                        }
                     } else {
                         LOGGER.info("❌ Le véhicule " + vehicule.getRegistration() + " ne trouve pas de place et quitte.");
-                        car.driveTo(WIDTH / 2.0 - 15, 0); // Animation : suivre la flèche violette pour quitter par le haut
+                        car.driveTo(WIDTH / 2.0 - 15, 0);              // Quitter par le haut
                     }
 
                     Thread.sleep(2000); // Délai avant l'apparition du prochain véhicule
