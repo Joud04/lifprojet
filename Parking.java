@@ -9,6 +9,11 @@ import java.util.logging.SimpleFormatter;
 import java.util.List;
 import java.util.ArrayList;
 import javafx.scene.paint.Color;
+import static sa4.gestion_parkings.SimulationParking.PARKING_COLS;
+import static sa4.gestion_parkings.SimulationParking.SLOT_WIDTH;
+import static sa4.gestion_parkings.SimulationParking.SLOT_MARGIN;
+import static sa4.gestion_parkings.SimulationParking.SLOT_HEIGHT;
+
 
 public class Parking {
     private static final Logger LOGGER = Logger.getLogger(Parking.class.getName());
@@ -23,6 +28,7 @@ public class Parking {
     private final Main gui;
     private final int syncStrategy;
     private final String nom; // Ajoute un champ nom
+    private final List<double[]> emplacements;
 
     public Parking(String nom, int nbrPlaces, int x, int y, IStrategy strategy, Main giu, int syncStrategy) {
         try {
@@ -45,13 +51,30 @@ public class Parking {
         this.x = x;
         this.y = y;
         this.nom = nom;
+        this.emplacements = new ArrayList<>();
 
         // Initialisation des places de parking
         for (int i = 0; i < nbrPlaces; i++) {
-            tempPlace.add((i % 5 + 1) * 1000L);
-            placesOccupe.add(false);
+            double emplacementX = x + (i % SimulationParking.PARKING_COLS) * (SimulationParking.SLOT_WIDTH + SimulationParking.SLOT_MARGIN);
+            double emplacementY = y + (i / SimulationParking.PARKING_COLS) * (SimulationParking.SLOT_HEIGHT + SimulationParking.SLOT_MARGIN);
+            emplacements.add(new double[]{emplacementX, emplacementY});
+            placesOccupe.add(false); // Initialisation des places comme libres
         }
     }
+    public synchronized double[] getEmplacementLibre() {
+        for (int i = 0; i < placesOccupe.size(); i++) {
+            if (!placesOccupe.get(i)) { // Vérifie si la place est libre
+                placesOccupe.set(i, true); // Marque la place comme occupée
+                return new double[]{x + (i % SimulationParking.PARKING_COLS) * (SimulationParking.SLOT_WIDTH + SimulationParking.SLOT_MARGIN),
+                        y + (i / SimulationParking.PARKING_COLS) * (SimulationParking.SLOT_HEIGHT + SimulationParking.SLOT_MARGIN)};
+            }
+        }
+        return null; // Aucun emplacement libre trouvé
+    }
+
+
+
+
 
     public int getX() {
         return x;
