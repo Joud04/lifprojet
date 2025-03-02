@@ -126,6 +126,7 @@ public class Car {
         transition.setToY(y - imageView.getY());
         transition.play();
     }
+
     public void updatePosition(double newX, double newY, double widthFactor, double heightFactor) {
         imageView.setX(newX);
         imageView.setY(newY);
@@ -138,5 +139,10 @@ public class Car {
     public double getOriginalX() {
         return originalX;
     }
+    public void setPosition(double x, double y) {
+        imageView.setX(x);
+        imageView.setY(y);
+    }
+
 
 }
