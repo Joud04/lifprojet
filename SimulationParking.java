@@ -36,6 +36,9 @@ public class SimulationParking extends Application {
     private Canvas canvas;
     private List<Car> cars;
     private List<Parking> parkings;
+    private List<Slot> slots = new ArrayList<>();
+    private int slotIndex = 0;
+
 
     public static void main(String[] args) {
         launch(args);
@@ -96,27 +99,28 @@ public class SimulationParking extends Application {
         // Calcul correct de la position de départ du parking de droite
         int rightParkingStartX = (int) (WIDTH - PARKING_START_X - (PARKING_COLS * (SLOT_WIDTH + SLOT_MARGIN)));
 
+
 // Création des parkings et des places de stationnement
         for (int p = 0; p < 2; p++) {
-            // Définir la position de départ pour chaque parking (gauche ou droite)
             int startX = (p == 0) ? PARKING_START_X : rightParkingStartX;
-            int startY = (int) (PARKING_START_Y * heightFactor);
+            int startY = PARKING_START_Y;
 
-            // Dessiner les places de parking
             for (int row = 0; row < PARKING_ROWS; row++) {
                 for (int col = 0; col < PARKING_COLS; col++) {
-                    // Calculer la position de chaque place de parking avec mise à l'échelle
-                    double x = startX + col * (SLOT_WIDTH + SLOT_MARGIN);//modifier positionnemnt vers la gauche
-                    double y = startY +20 + row * (SLOT_HEIGHT + SLOT_MARGIN);//modifier positionnement de haut si on veut le rendre en haut ou bas avec le +20
+                    double x = startX + col * (SLOT_WIDTH + SLOT_MARGIN);
+                    double y = startY + row * (SLOT_HEIGHT + SLOT_MARGIN);
 
-                    // Dessiner la place de parking
+                    gc.setFill(Color.LIGHTGRAY);
                     gc.fillRect(x * widthFactor, y * heightFactor, SLOT_WIDTH * widthFactor, SLOT_HEIGHT * heightFactor);
                     gc.setStroke(Color.WHITE);
                     gc.strokeRect(x * widthFactor, y * heightFactor, SLOT_WIDTH * widthFactor, SLOT_HEIGHT * heightFactor);
+
+                    String parkingName = (p == 0) ? "P1" : "P2";
+                    Slot slot = new Slot(slotIndex++, x, y, parkingName);
+                    slots.add(slot);
                 }
             }
         }
-
     }
 
 
@@ -161,19 +165,21 @@ public class SimulationParking extends Application {
             for (Vehicule vehicule : vehicules) {
                 try {
                     // Position initiale au point rouge (bas de la route centrale)
-                    double startX = WIDTH / 2.0 - 15; // Centrer sur la route
-                    double startY = HEIGHT - 50;     // Bas de la fenêtre
+                    double startX = WIDTH / 2.0 - ROAD_WIDTH / 2.0; // Centrer sur la route
+                    double startY = HEIGHT - 50; // Bas de la fenêtre
 
                     Car car = new Car(startX, startY, vehicule.getRegistration(), "voiture", vehicule.isAbonne(), vehicule.getPrixPropose());
                     cars.add(car);
 
                     javafx.application.Platform.runLater(() -> root.getChildren().add(car.getImageView()));
 
-                    car.driveTo(startX, HEIGHT / 2.0); // Animation : suivre la flèche verte
-
+                    // Animation : suivre la flèche verte jusqu'au centre de la route
+                    car.driveTo(startX, HEIGHT / 2.0);
                     Thread.sleep(3000); // Temps pour atteindre le centre de la route
 
+                    // Négociation pour trouver un parking
                     Parking assignedParking = NegociationManager.trouverParking(vehicule, parkings);
+
                     if (assignedParking != null) {
                         LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se dirige vers le parking " + assignedParking.getNom());
 
@@ -186,18 +192,20 @@ public class SimulationParking extends Application {
                             Thread.sleep(2000);
                         }
 
-                        // Obtenir un emplacement libre dans le parking assigné
-                        double[] emplacement = assignedParking.getEmplacementLibre();
-                        if (emplacement != null) {
-                            car.driveTo(emplacement[0], emplacement[1]); // Se diriger vers l'emplacement
-                            assignedParking.stationner(vehicule);       // Stationner après avoir atteint le parking
+                        // Obtenir un slot libre dans le parking assigné
+                        Slot slot = getNextAvailableSlot(assignedParking);
+                        if (slot != null) {
+                            car.driveTo(slot.getX(), slot.getY()); // Se diriger vers le slot
+                            slot.setOccupied(true); // Marquer le slot comme occupé
+                            assignedParking.stationner(vehicule); // Stationner le véhicule
+                            LOGGER.info("✅ Le véhicule " + vehicule.getRegistration() + " est stationné.");
                         } else {
-                            LOGGER.warning("❌ Pas de place disponible pour le véhicule " + vehicule.getRegistration());
-                            car.driveTo(WIDTH / 2.0 - 15, 0);          // Quitter si aucun emplacement n'est disponible
+                            LOGGER.warning("❌ Aucun slot disponible pour " + vehicule.getRegistration() + ". Il quitte.");
+                            car.driveTo(WIDTH / 2.0 - 15, 0); // Quitter si aucun slot n'est disponible
                         }
                     } else {
                         LOGGER.info("❌ Le véhicule " + vehicule.getRegistration() + " ne trouve pas de place et quitte.");
-                        car.driveTo(WIDTH / 2.0 - 15, 0);              // Quitter par le haut
+                        car.driveTo(WIDTH / 2.0 - 15, 0); // Quitter par le haut
                     }
 
                     Thread.sleep(2000); // Délai avant l'apparition du prochain véhicule
@@ -208,7 +216,14 @@ public class SimulationParking extends Application {
         }).start();
     }
 
-
+    private Slot getNextAvailableSlot(Parking parking) {
+        for (Slot slot : slots) {
+            if (!slot.isOccupied()) {
+                return slot;
+            }
+        }
+        return null; // Aucun slot disponible
+    }
 
 
     private List<Vehicule> loadVehicules() {
