@@ -87,6 +87,7 @@ public class SimulationParking extends Application {
         // Dessiner directement les places de parking sans appeler une méthode externe
         gc.setFill(Color.LIGHTGRAY);
 
+
         // Calcul de la largeur et de la hauteur des parkings avec mise à l'échelle
         int parkingWidth = (int) ((PARKING_COLS * (SLOT_WIDTH + SLOT_MARGIN)) * widthFactor);
         int parkingHeight = (int) ((PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) * heightFactor);
@@ -235,7 +236,7 @@ public class SimulationParking extends Application {
     private Parking assignParking(Vehicule vehicule) {
         // On modifie ici pour limiter l'attribution à seulement p1 et p2
         for (Parking parking : parkings) {
-            if (NegociationManager.negocier(vehicule, parking, null)) {
+            if (NegociationManager.negocier(vehicule, parking, parking)) {
                 return parking;  // Retourne le parking assigné
             }
         }
