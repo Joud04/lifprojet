@@ -41,6 +41,7 @@ public class Car {
         this.originalWidth = 30;  // Exemple de largeur par défaut
         this.originalHeight = 50; // Exemple de hauteur par défaut
 
+
         imageView = new ImageView(image);
         imageView.setX(x);
         imageView.setY(y);
@@ -52,6 +53,7 @@ public class Car {
 
         // Ajouter un événement de sortie de la souris pour fermer la fenêtre immédiatement
         imageView.setOnMouseExited(event -> fermerDetails());
+
     }
 
     // Méthode pour afficher les détails dans une fenêtre personnalisée
@@ -126,6 +128,7 @@ public class Car {
         transition.setToY(y - imageView.getY());
         transition.play();
     }
+
 
     public void updatePosition(double newX, double newY, double widthFactor, double heightFactor) {
         imageView.setX(newX);
