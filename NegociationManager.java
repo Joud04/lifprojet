@@ -5,6 +5,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.logging.Logger;
 import java.util.List;
+import java.util.Random;
 
 public class NegociationManager {
     private static final Logger LOGGER = Logger.getLogger(NegociationManager.class.getName());
@@ -75,29 +76,49 @@ public class NegociationManager {
 
         return -1; // Échec de la négociation
     }
+    // Méthode pour trouver un parking en fonction du nombre de places occupées
     public static Parking trouverParking(Vehicule vehicule, List<Parking> parkings) {
-        Parking p1 = parkings.get(0); // Supposons que P1 est le premier parking
-        Parking p2 = parkings.size() > 1 ? parkings.get(1) : null; // P2 est le deuxième parking, s'il existe
+        Random rand = new Random();
+        double negociationSuccessRate = 0.7; // 70% de chance de réussir la négociation
 
-        LOGGER.info("Tentative de négociation pour le véhicule " + vehicule.getRegistration());
+        // Vérifier si la négociation réussit
+        if (rand.nextDouble() < negociationSuccessRate) {
+            // Logique actuelle pour trouver un parking disponible
+            Parking p1 = parkings.get(0);
+            Parking p2 = parkings.size() > 1 ? parkings.get(1) : null;
 
-        // Négocier avec P1 et P2
-        boolean resultP1 = negocier(vehicule, p1, null);
-        if (resultP1) {
-            return p1;
-        }
+            // Utiliser un générateur aléatoire pour simuler une décision basée sur le facteur de préférence
+            double randomValue = rand.nextDouble();
 
-        if (p2 != null) {
-            boolean resultP2 = negocier(vehicule, null, p2);
-            if (resultP2) {
-                return p2;
+            // Par exemple, si le facteur de préférence de p1 est 0.7, il a 70% de chance d'être choisi
+            if (randomValue < p1.getPreferenceFactor()) {
+                boolean resultP1 = negocier(vehicule, p1, null);
+                if (resultP1) {
+                    return p1;
+                }
+            } else {
+                boolean resultP2 = negocier(vehicule, null, p2);
+                if (resultP2) {
+                    return p2;
+                }
+            }
+
+            // Si aucune négociation n'est réussie, essayer l'autre parking
+            if (randomValue < p1.getPreferenceFactor()) {
+                boolean resultP2 = negocier(vehicule, null, p2);
+                if (resultP2) {
+                    return p2;
+                }
+            } else {
+                boolean resultP1 = negocier(vehicule, p1, null);
+                if (resultP1) {
+                    return p1;
+                }
             }
         }
 
-        LOGGER.warning("❌ Aucun parking trouvé après négociation pour le véhicule " + vehicule.getRegistration());
+        // Négociation échouée, même si des places sont disponibles
+        LOGGER.warning("❌ Négociation échouée pour le véhicule " + vehicule.getRegistration());
         return null; // Aucun parking trouvé
     }
-
-
-
 }
