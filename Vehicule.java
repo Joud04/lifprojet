@@ -36,20 +36,26 @@ public class Vehicule extends Thread {
     public void run() {
         try {
             LOGGER.info("🚗 Le véhicule " + registration + " démarre depuis le point d'entrée.");
-            Thread.sleep(2000);  // Attente entre les entrées
+            Thread.sleep(2000); // Attente entre les entrées
 
             NegociationManager negociationManager = new NegociationManager();
             this.parking = negociationManager.trouverParking(this, parkings);
 
             if (this.parking != null) {
                 LOGGER.info("🚗 Le véhicule " + registration + " se dirige vers le parking " + parking.getNom());
-                Thread.sleep(3000);  // Simule le trajet vers le parking
+                Thread.sleep(3000); // Simule le trajet vers le parking
 
                 parking.stationner(this);
-                Thread.sleep(Long.MAX_VALUE);  // Reste stationné indéfiniment (véhicule ne quitte jamais)
-
+                Thread.sleep(Long.MAX_VALUE); // Reste stationné indéfiniment (véhicule ne quitte jamais)
             } else {
-                LOGGER.info("❌ Le véhicule " + registration + " ne trouve pas de place et quitte la simulation.");
+                LOGGER.info("❌ Le véhicule " + registration + " ne trouve pas de place ou négociation échouée, il quitte la simulation.");
+
+                // Simuler le départ du véhicule
+                // Ici, vous pouvez ajouter une animation pour montrer le véhicule quitter
+                // Par exemple :
+                Car car = new Car(0, 0, registration, "voiture", isAbonne, prixPropose);
+                car.driveTo(0, -100); // Quitter par le haut
+
             }
         } catch (Exception e) {
             LOGGER.warning("Erreur lors du stationnement du véhicule " + registration + " : " + e.getMessage());
@@ -57,7 +63,11 @@ public class Vehicule extends Thread {
     }
 
 
+
     public double augmenterPrixPropose() {
-        return this.prixPropose * 1.05; // Augmente le prix de 5% en cas de négociation
+        this.prixPropose *= 1.05; // Augmente le prix proposé de 5%
+        return this.prixPropose;
     }
+
+
 }
