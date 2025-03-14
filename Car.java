@@ -22,10 +22,11 @@ public class Car {
     private double originalWidth;
     private double originalHeight;
 
+    private Vehicule vehicule; // Référence à l'objet Vehicule
     // Constructeur modifié pour inclure les détails du véhicule
     public Car(double x, double y, String immatriculation, String type, boolean abonne, double prixPropose) {
         try {
-            image = new Image("file:/home/aazerkane/lifprojet_sa4/src/main/resources/data/car-removebg-preview.png", true); // true pour transparent
+            image = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/car-removebg-preview.png", true); // true pour transparent
         } catch (Exception e) {
             System.err.println("Erreur : Impossible de charger l'image du véhicule.");
             e.printStackTrace();
@@ -38,8 +39,8 @@ public class Car {
         this.prixPropose = prixPropose;
         this.originalX = x;
         this.originalY = y;
-        this.originalWidth = 30;  // Exemple de largeur par défaut
-        this.originalHeight = 50; // Exemple de hauteur par défaut
+        this.originalWidth = 50;  // Exemple de largeur par défaut
+        this.originalHeight = 70; // Exemple de hauteur par défaut
 
 
         imageView = new ImageView(image);
