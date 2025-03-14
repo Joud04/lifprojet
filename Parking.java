@@ -29,8 +29,9 @@ public class Parking {
     private final int syncStrategy;
     private final String nom; // Ajoute un champ nom
     private final List<double[]> emplacements;
+    private final double preferenceFactor;
 
-    public Parking(String nom, int nbrPlaces, int x, int y, IStrategy strategy, Main giu, int syncStrategy) {
+    public Parking(String nom, int nbrPlaces, int x, int y, IStrategy strategy, Main giu, int syncStrategy, double preferenceFactor) {
         try {
             if (fileHandler == null) {
                 fileHandler = new FileHandler("../app.log", false);
@@ -52,6 +53,7 @@ public class Parking {
         this.y = y;
         this.nom = nom;
         this.emplacements = new ArrayList<>();
+        this.preferenceFactor = preferenceFactor;
 
         // Initialisation des places de parking
         for (int i = 0; i < nbrPlaces; i++) {
@@ -89,6 +91,10 @@ public class Parking {
         return y;
     }
 
+    public double getPreferenceFactor() {
+        return preferenceFactor;
+    }
+
     // Méthode pour vérifier s'il y a des places disponibles
     public boolean isPlaceDisponible() {
         LOGGER.info("Vérification des places disponibles dans le parking " + nom);
@@ -117,17 +123,23 @@ public class Parking {
                     placesOccupe.set(i, true); // Marque la place comme occupée
                     LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() +
                             " s'est garé à la place " + i + " dans le parking " + nom);
+
+                    // Mettre à jour le graphique en temps réel
+                    javafx.application.Platform.runLater(() -> SimulationParking.updateLineChart(this));
                     return;
                 }
             }
 
             LOGGER.warning("❌ Pas de place disponible pour le véhicule " + vehicule.getRegistration());
+
         } catch (InterruptedException e) {
             LOGGER.warning("Erreur de synchronisation pendant le stationnement du véhicule.");
+
         } finally {
             if (syncStrategy == 2) placesLock.unlock();
         }
     }
+
 
 
     // Méthode pour libérer la place d'un véhicule
@@ -137,5 +149,17 @@ public class Parking {
     public double reduirePrix(double prixActuel) {
         return prixActuel * 0.95; // Réduction de 5% par tour de négociation
     }
+    public int getNbrPlacesOccupees() {
+        int count = 0;
+        for (boolean place : placesOccupe) {
+            if (place) count++;
+        }
+        return count;
+    }
+
+    public int getNbrPlaces() {
+        return nbrPlaces;
+    }
+
 
 }
