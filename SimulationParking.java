@@ -7,7 +7,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
-
+import javafx.scene.control.Button;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
@@ -15,21 +15,28 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.logging.Logger;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.stage.Modality;
+import javafx.scene.chart.LineChart;
+import javafx.scene.chart.CategoryAxis;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.XYChart;
 
 public class SimulationParking extends Application {
     private static final Logger LOGGER = Logger.getLogger(SimulationParking.class.getName());
 
-    private static final int WIDTH = 1200;
-    private static final int HEIGHT = 800;
+    private static final int WIDTH = 1909;
+    private static final int HEIGHT = 1021;
     private static final int PARKING_ROWS = 12;
     public static final int PARKING_COLS = 12;
-    public static final int SLOT_WIDTH = 35;
-    public static final int SLOT_HEIGHT = 55;
+    public static final int SLOT_WIDTH = 55;
+    public static final int SLOT_HEIGHT = 75;
     public static final int SLOT_MARGIN = 5;
     private static final int ROAD_WIDTH = 100;
     private static final int PARKING_START_X = 1;
     private static final int PARKING_START_Y = 1;
-    private static final int DELAY_BETWEEN_CARS = 2000; // 2 secondes
+    private static final int DELAY_BETWEEN_CARS = 1000; // 2 secondes
     private static final String VEHICULES_FILE = "src/main/resources/data/vehicules.txt";
 
     private Pane root;
@@ -38,6 +45,9 @@ public class SimulationParking extends Application {
     private List<Parking> parkings;
     private List<Slot> slots = new ArrayList<>();
     private int slotIndex = 0;
+    private static XYChart.Series<String, Number> seriesP1;
+    private static XYChart.Series<String, Number> seriesP2;
+
 
 
     public static void main(String[] args) {
@@ -49,11 +59,14 @@ public class SimulationParking extends Application {
         root = new Pane();
         canvas = new Canvas(WIDTH, HEIGHT);
         root.getChildren().add(canvas);
+        // Ajouter le bouton
+        Button popupButton = createPopupButton();
+        root.getChildren().add(popupButton);
         cars = new ArrayList<>();
         parkings = new ArrayList<>();
         // Initialiser les parkings
-        Parking p1 = new Parking("P1", PARKING_ROWS * PARKING_COLS, 100, 100, null, null, 1);
-        Parking p2 = new Parking("P2", PARKING_ROWS * PARKING_COLS, 800, 100, null, null, 1);
+        Parking p1 = new Parking("P1", PARKING_ROWS * PARKING_COLS, 100, 100, null, null, 1, 0.7);
+        Parking p2 = new Parking("P2", PARKING_ROWS * PARKING_COLS, 800, 100, null, null, 1, 0.3);
         parkings.add(p1);
         parkings.add(p2);
         drawParkingLayout();  // Appel directement dans start() pour dessiner tout en un
@@ -75,6 +88,92 @@ public class SimulationParking extends Application {
         drawParkingLayout();  // Redessiner le parking pour s'adapter à la nouvelle taille
         updateCarPositions(); // Mettre à jour les voitures
     }
+    /**
+     * Crée le bouton pour ouvrir la fenêtre popup.
+     */
+    private Button createPopupButton() {
+        Image buttonImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/button.png");
+        ImageView buttonImageView = new ImageView(buttonImage);
+        buttonImageView.setFitWidth(100); // Taille du bouton
+        buttonImageView.setFitHeight(50);
+
+        Button popupButton = new Button("", buttonImageView);
+        popupButton.setStyle("-fx-background-color: transparent;"); // Bouton transparent
+
+        // Positionner le bouton en bas à droite
+        popupButton.setLayoutX(WIDTH - 120); // Décalage depuis la droite
+        popupButton.setLayoutY(HEIGHT - 55); // Décalage depuis le bas
+
+        // Ajouter l'action au clic
+        popupButton.setOnAction(event -> showPopupWindow());
+
+        return popupButton;
+    }
+
+    /**
+     * Affiche une fenêtre popup avec les négociations et un graphe.
+     */
+    private void showPopupWindow() {
+        Stage popupStage = new Stage();
+        popupStage.initModality(Modality.APPLICATION_MODAL);
+        popupStage.setTitle("Négociations et taux d'occupation");
+
+        Pane popupRoot = new Pane();
+
+        // Ajouter un texte descriptif
+        javafx.scene.control.Label label = new javafx.scene.control.Label("Taux d'occupation des parkings :");
+        label.setLayoutX(20);
+        label.setLayoutY(20);
+
+        // Ajouter un graphique en courbe
+        LineChart<String, Number> lineChart = createLineChart();
+        lineChart.setLayoutX(20);
+        lineChart.setLayoutY(50);
+
+        popupRoot.getChildren().addAll(label, lineChart);
+
+        Scene popupScene = new Scene(popupRoot, 600, 450);
+        popupStage.setScene(popupScene);
+        popupStage.show();
+    }
+
+    /**
+     * Crée un graphique en courbe représentant les taux d'occupation des parkings.
+     */
+    private LineChart<String, Number> createLineChart() {
+        CategoryAxis xAxis = new CategoryAxis();
+        xAxis.setLabel("Temps (en secondes)");
+
+        NumberAxis yAxis = new NumberAxis();
+        yAxis.setLabel("Taux d'occupation (%)");
+
+        LineChart<String, Number> lineChart = new LineChart<>(xAxis, yAxis);
+        lineChart.setTitle("Évolution des taux d'occupation");
+
+        // Initialiser les séries pour P1 et P2
+        seriesP1 = new XYChart.Series<>();
+        seriesP1.setName("Parking P1");
+
+        seriesP2 = new XYChart.Series<>();
+        seriesP2.setName("Parking P2");
+
+        // Ajouter les séries au graphique
+        lineChart.getData().addAll(seriesP1, seriesP2);
+
+        return lineChart;
+    }
+
+    public static void updateLineChart(Parking parking) {
+        double tauxOccupation = parking.getNbrPlacesOccupees() / (double) parking.getNbrPlaces() * 100;
+        String timestamp = String.valueOf(System.currentTimeMillis() / 1000); // Temps en secondes
+
+        if (parking.getNom().equals("P1")) {
+            seriesP1.getData().add(new XYChart.Data<>(timestamp, tauxOccupation));
+        } else if (parking.getNom().equals("P2")) {
+            seriesP2.getData().add(new XYChart.Data<>(timestamp, tauxOccupation));
+        }
+    }
+
 
 
     private synchronized void drawParkingLayout() {
@@ -126,34 +225,47 @@ public class SimulationParking extends Application {
 
     private void drawRoads(GraphicsContext gc, double widthFactor, double heightFactor) {
         gc.setFill(Color.BLACK);
+
+        // Route centrale verticale
         gc.fillRect((WIDTH / 2.0 - ROAD_WIDTH / 2.0) * widthFactor, 0, ROAD_WIDTH * widthFactor, canvas.getHeight());
 
-        // Dessiner les routes horizontales
-        int parkingWidth = PARKING_COLS * (SLOT_WIDTH + SLOT_MARGIN);
+        // Calcul des positions des routes horizontales
         int p1Y = (int) ((PARKING_START_Y + 20 + (PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) / 2) * heightFactor);
         int p2Y = (int) ((PARKING_START_Y + 20 + (PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) / 2) * heightFactor);
 
         // Route horizontale pour P1 (à gauche)
-        gc.fillRect((WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50) * widthFactor, p1Y - 20, 60 * widthFactor, ROAD_WIDTH * heightFactor);
-        // Route horizontale pour P2 (à droite)
-        gc.fillRect((WIDTH / 2.0 + ROAD_WIDTH / 2.0 - 23) * widthFactor, p2Y - 20, 60 * widthFactor, ROAD_WIDTH * heightFactor);
+        gc.fillRect((WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 80) * widthFactor, p1Y - 10,
+                100 * widthFactor, ROAD_WIDTH * heightFactor);
 
-        // Bordures et marquages des routes
+        // Route horizontale pour P2 (à droite)
+        gc.fillRect((WIDTH / 2.0 + ROAD_WIDTH / 2.0 - 20) * widthFactor, p2Y - 10,
+                100 * widthFactor, ROAD_WIDTH * heightFactor);
+
+        // Bordures jaunes
         gc.setStroke(Color.YELLOW);
         gc.setLineWidth(6 * Math.min(widthFactor, heightFactor));
 
-        // Bordures
-        gc.strokeLine((WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50) * widthFactor, p1Y - 20,
-                (WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50) * widthFactor, (p1Y - 20) + ROAD_WIDTH * heightFactor);
+        // Bordure pour P1
+        gc.strokeLine((WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 80) * widthFactor,
+                p1Y - 10,
+                (WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 80) * widthFactor,
+                (p1Y - 10) + ROAD_WIDTH * heightFactor);
 
-        gc.strokeLine((WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 37) * widthFactor, p2Y - 20,
-                (WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 37) * widthFactor, (p2Y - 20) + ROAD_WIDTH * heightFactor);
+        // Bordure pour P2
+        gc.strokeLine((WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 80) * widthFactor,
+                p2Y - 10,
+                (WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 80) * widthFactor,
+                (p2Y - 10) + ROAD_WIDTH * heightFactor);
 
+        // Marquages blancs sur la route centrale
         gc.setStroke(Color.WHITE);
         gc.setLineWidth(4 * Math.min(widthFactor, heightFactor));
+
         for (int y = 0; y < canvas.getHeight(); y += 40) {
-            gc.strokeLine((WIDTH / 2.0 - ROAD_WIDTH / 4.0) * widthFactor, y, (WIDTH / 2.0 - ROAD_WIDTH / 4.0) * widthFactor, y + 20);
-            gc.strokeLine((WIDTH / 2.0 + ROAD_WIDTH / 4.0) * widthFactor, y, (WIDTH / 2.0 + ROAD_WIDTH / 4.0) * widthFactor, y + 20);
+            gc.strokeLine((WIDTH / 2.0 - ROAD_WIDTH / 4.0) * widthFactor, y,
+                    (WIDTH / 2.0 - ROAD_WIDTH / 4.0) * widthFactor, y + 20);
+            gc.strokeLine((WIDTH / 2.0 + ROAD_WIDTH / 4.0) * widthFactor, y,
+                    (WIDTH / 2.0 + ROAD_WIDTH / 4.0) * widthFactor, y + 20);
         }
     }
 
@@ -161,21 +273,21 @@ public class SimulationParking extends Application {
     private void generateCars() {
         List<Vehicule> vehicules = loadVehicules(); // Charger les véhicules depuis le fichier
 
-        new Thread(() -> { // Thread séparé pour gérer l'entrée des voitures
+        new Thread(() -> {
             for (Vehicule vehicule : vehicules) {
                 try {
-                    // Position initiale au point rouge (bas de la route centrale)
-                    double startX = WIDTH / 2.0 - ROAD_WIDTH / 2.0; // Centrer sur la route
-                    double startY = HEIGHT - 50; // Bas de la fenêtre
+                    double startX = WIDTH / 2.0 - ROAD_WIDTH / 2.0;
+                    double startY = HEIGHT - 50;
 
                     Car car = new Car(startX, startY, vehicule.getRegistration(), "voiture", vehicule.isAbonne(), vehicule.getPrixPropose());
                     cars.add(car);
 
                     javafx.application.Platform.runLater(() -> root.getChildren().add(car.getImageView()));
 
-                    // Animation : suivre la flèche verte jusqu'au centre de la route
+                    // Animation initiale vers le centre de la route
                     car.driveTo(startX, HEIGHT / 2.0);
-                    Thread.sleep(3000); // Temps pour atteindre le centre de la route
+
+                    Thread.sleep(3000); // Temps pour atteindre le centre
 
                     // Négociation pour trouver un parking
                     Parking assignedParking = NegociationManager.trouverParking(vehicule, parkings);
@@ -194,6 +306,7 @@ public class SimulationParking extends Application {
 
                         // Obtenir un slot libre dans le parking assigné
                         Slot slot = getNextAvailableSlot(assignedParking);
+
                         if (slot != null) {
                             car.driveTo(slot.getX(), slot.getY()); // Se diriger vers le slot
                             slot.setOccupied(true); // Marquer le slot comme occupé
@@ -204,11 +317,12 @@ public class SimulationParking extends Application {
                             car.driveTo(WIDTH / 2.0 - 15, 0); // Quitter si aucun slot n'est disponible
                         }
                     } else {
-                        LOGGER.info("❌ Le véhicule " + vehicule.getRegistration() + " ne trouve pas de place et quitte.");
+                        LOGGER.info("❌ Le véhicule " + vehicule.getRegistration() + " ne trouve pas de place ou négociation échouée, il quitte.");
                         car.driveTo(WIDTH / 2.0 - 15, 0); // Quitter par le haut
                     }
 
                     Thread.sleep(2000); // Délai avant l'apparition du prochain véhicule
+
                 } catch (InterruptedException e) {
                     LOGGER.warning("Erreur lors de l'entrée des véhicules : " + e.getMessage());
                 }
@@ -216,14 +330,17 @@ public class SimulationParking extends Application {
         }).start();
     }
 
+
+
     private Slot getNextAvailableSlot(Parking parking) {
         for (Slot slot : slots) {
-            if (!slot.isOccupied()) {
-                return slot;
+            if (!slot.isOccupied() && slot.getParkingName().equals(parking.getNom())) {
+                return slot; // Retourne le premier slot libre dans le parking assigné
             }
         }
-        return null; // Aucun slot disponible
+        return null; // Aucun slot disponible dans ce parking
     }
+
 
 
     private List<Vehicule> loadVehicules() {
