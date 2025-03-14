@@ -23,13 +23,13 @@ public class Main extends Application {
         root = new StackPane();
 
         // Charger l'image de fond
-        Image mercedesImage = new Image("file:/home/aazerkane/lifprojet_sa4/src/main/resources/data/parking-modified.jpeg");
+        Image mercedesImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/parking-modified.jpeg");
         mercedesImageView = new ImageView(mercedesImage);
         mercedesImageView.setPreserveRatio(false);
         mercedesImageView.setSmooth(true);
 
         // Charger l'image du bouton Start
-        Image startImage = new Image("file:/home/aazerkane/lifprojet_sa4/src/main/resources/data/pngwing.com.png");
+        Image startImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/start.png");
         startImageView = new ImageView(startImage);
         startImageView.setPreserveRatio(true);
         startImageView.setFitWidth(300);
@@ -100,7 +100,7 @@ public class Main extends Application {
         root.getChildren().addAll(mercedesImageView, startImageView);
 
         // Créer la scène
-        Scene scene = new Scene(root, 1200, 800);
+        Scene scene = new Scene(root, 1909, 1021);
         mercedesImageView.fitWidthProperty().bind(scene.widthProperty());
         mercedesImageView.fitHeightProperty().bind(scene.heightProperty());
 
