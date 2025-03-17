@@ -57,10 +57,19 @@ public class Parking {
 
         // Initialisation des places de parking
         for (int i = 0; i < nbrPlaces; i++) {
-            double emplacementX = x + (i % SimulationParking.PARKING_COLS) * (SimulationParking.SLOT_WIDTH + SimulationParking.SLOT_MARGIN);
-            double emplacementY = y + (i / SimulationParking.PARKING_COLS) * (SimulationParking.SLOT_HEIGHT + SimulationParking.SLOT_MARGIN);
+            int row = i / SimulationParking.PARKING_COLS;
+            int col = i % SimulationParking.PARKING_COLS;
+
+            // Ignorer les colonnes centrales pour créer une allée
+            if (col == SimulationParking.PARKING_COLS / 2 || col == (SimulationParking.PARKING_COLS / 2) - 1) {
+                continue; // Sauter ces colonnes pour créer l'allée centrale
+            }
+
+            double emplacementX = x + col * (SimulationParking.SLOT_WIDTH + SimulationParking.SLOT_MARGIN);
+            double emplacementY = y + row * (SimulationParking.SLOT_HEIGHT + SimulationParking.SLOT_MARGIN);
+
             emplacements.add(new double[]{emplacementX, emplacementY});
-            placesOccupe.add(false); // Initialisation des places comme libres
+            placesOccupe.add(false);
         }
     }
     public synchronized double[] getEmplacementLibre() {
