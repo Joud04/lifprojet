@@ -44,25 +44,19 @@ public class Vehicule extends Thread {
             if (this.parking != null) {
                 LOGGER.info("🚗 Le véhicule " + registration + " se dirige vers le parking " + parking.getNom());
                 Thread.sleep(3000); // Simule le trajet vers le parking
-
                 parking.stationner(this);
                 Thread.sleep(Long.MAX_VALUE); // Reste stationné indéfiniment (véhicule ne quitte jamais)
             } else {
                 LOGGER.info("❌ Le véhicule " + registration + " ne trouve pas de place ou négociation échouée, il quitte la simulation.");
 
-                // Simuler le départ du véhicule
-                // Ici, vous pouvez ajouter une animation pour montrer le véhicule quitter
-                // Par exemple :
+                // Simuler le départ du véhicule hors de l'écran
                 Car car = new Car(0, 0, registration, "voiture", isAbonne, prixPropose);
-                car.driveTo(0, -100); // Quitter par le haut
-
+                car.driveTo(0, -500); // Quitter par le haut de l'écran
             }
         } catch (Exception e) {
             LOGGER.warning("Erreur lors du stationnement du véhicule " + registration + " : " + e.getMessage());
         }
     }
-
-
 
     public double augmenterPrixPropose() {
         this.prixPropose *= 1.05; // Augmente le prix proposé de 5%
