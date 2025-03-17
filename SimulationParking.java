@@ -28,11 +28,11 @@ public class SimulationParking extends Application {
 
     private static final int WIDTH = 1909;
     private static final int HEIGHT = 1021;
-    private static final int PARKING_ROWS = 12;
-    public static final int PARKING_COLS = 12;
+    private static final int PARKING_ROWS = 10; // Augmenté à 10 lignes
+    public static final int PARKING_COLS = 8; // Augmenté à 8 colonnes
     public static final int SLOT_WIDTH = 55;
     public static final int SLOT_HEIGHT = 75;
-    public static final int SLOT_MARGIN = 5;
+    public static final int SLOT_MARGIN = 10;
     private static final int ROAD_WIDTH = 100;
     private static final int PARKING_START_X = 1;
     private static final int PARKING_START_Y = 1;
@@ -286,39 +286,42 @@ public class SimulationParking extends Application {
 
                     // Animation initiale vers le centre de la route
                     car.driveTo(startX, HEIGHT / 2.0);
-
                     Thread.sleep(3000); // Temps pour atteindre le centre
 
-                    // Négociation pour trouver un parking
                     Parking assignedParking = NegociationManager.trouverParking(vehicule, parkings);
-
                     if (assignedParking != null) {
                         LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se dirige vers le parking " + assignedParking.getNom());
 
-                        // Déterminer le chemin en fonction du parking assigné
-                        if (assignedParking.getNom().equals("P1")) {
-                            car.driveTo(WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50, HEIGHT / 2.0); // Suivre la flèche bleue
-                            Thread.sleep(2000);
-                        } else if (assignedParking.getNom().equals("P2")) {
-                            car.driveTo(WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 50, HEIGHT / 2.0); // Suivre la flèche orange
-                            Thread.sleep(2000);
+                        double[][] path;
+                        boolean turnLeft = assignedParking.getNom().equals("P1"); // Tourne à gauche pour P1
+
+                        if (turnLeft) {
+                            path = new double[][]{
+                                    {WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50, HEIGHT / 2.0}, // Vers l'entrée du parking P1
+                                    {assignedParking.getX() + SLOT_WIDTH * 2, HEIGHT / 2.0}, // Vers l'allée du parking P1
+                                    {getNextAvailableSlot(assignedParking).getX(), getNextAvailableSlot(assignedParking).getY()} // Vers la place assignée
+                            };
+                        } else {
+                            path = new double[][]{
+                                    {WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 50, HEIGHT / 2.0}, // Vers l'entrée du parking P2
+                                    {assignedParking.getX() - SLOT_WIDTH * 2, HEIGHT / 2.0}, // Vers l'allée du parking P2
+                                    {getNextAvailableSlot(assignedParking).getX(), getNextAvailableSlot(assignedParking).getY()} // Vers la place assignée
+                            };
                         }
 
-                        // Obtenir un slot libre dans le parking assigné
-                        Slot slot = getNextAvailableSlot(assignedParking);
+                        car.driveThroughPath(path, turnLeft); // Déplacement avec rotation selon la direction
 
+                        Slot slot = getNextAvailableSlot(assignedParking);
                         if (slot != null) {
-                            car.driveTo(slot.getX(), slot.getY()); // Se diriger vers le slot
-                            slot.setOccupied(true); // Marquer le slot comme occupé
+                            slot.setOccupied(true); // Marquer la place comme occupée
                             assignedParking.stationner(vehicule); // Stationner le véhicule
-                            LOGGER.info("✅ Le véhicule " + vehicule.getRegistration() + " est stationné.");
                         } else {
                             LOGGER.warning("❌ Aucun slot disponible pour " + vehicule.getRegistration() + ". Il quitte.");
-                            car.driveTo(WIDTH / 2.0 - 15, 0); // Quitter si aucun slot n'est disponible
+                            car.driveTo(WIDTH / 2.0 - ROAD_WIDTH / 2.0, -100); // Quitter par le haut
                         }
                     } else {
-                        LOGGER.info("❌ Le véhicule " + vehicule.getRegistration() + " ne trouve pas de place ou négociation échouée, il quitte.");
-                        car.driveTo(WIDTH / 2.0 - 15, 0); // Quitter par le haut
+                        LOGGER.info("❌ Le véhicule " + vehicule.getRegistration() + " ne trouve pas de place ou négociation échouée.");
+                        car.driveTo(WIDTH / 2.0 - ROAD_WIDTH / 2.0, -100); // Quitter par le haut
                     }
 
                     Thread.sleep(2000); // Délai avant l'apparition du prochain véhicule
@@ -329,7 +332,6 @@ public class SimulationParking extends Application {
             }
         }).start();
     }
-
 
 
     private Slot getNextAvailableSlot(Parking parking) {
