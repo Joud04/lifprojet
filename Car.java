@@ -158,10 +158,15 @@ public class Car {
             transition.setToY(path[i][1] - imageView.getY());
 
             if (i == 0) {
-                // Ajouter une rotation au début du chemin
+                // Rotation pour entrer dans le parking (gauche ou droite)
                 RotateTransition rotateTransition = new RotateTransition(Duration.seconds(1), imageView);
                 rotateTransition.setByAngle(turnLeft ? -90 : 90); // Tourne à gauche (-90°) ou à droite (+90°)
                 sequentialTransition.getChildren().add(rotateTransition);
+            } else if (i == path.length - 1) {
+                // Rotation finale pour se garer verticalement
+                RotateTransition rotateToVertical = new RotateTransition(Duration.seconds(1), imageView);
+                rotateToVertical.setByAngle(turnLeft ? 90 : -90); // Ajuster l'angle pour se garer verticalement
+                sequentialTransition.getChildren().add(rotateToVertical);
             }
 
             sequentialTransition.getChildren().add(transition);
@@ -169,5 +174,4 @@ public class Car {
 
         sequentialTransition.play();
     }
-
 }
