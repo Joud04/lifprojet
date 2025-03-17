@@ -1,6 +1,8 @@
 package sa4.gestion_parkings;
 
 import javafx.animation.TranslateTransition;
+import javafx.animation.SequentialTransition;
+import javafx.animation.RotateTransition;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
@@ -123,14 +125,6 @@ public class Car {
         return imageView;
     }
 
-    public void driveTo(double x, double y) {
-        TranslateTransition transition = new TranslateTransition(Duration.seconds(3), imageView);
-        transition.setToX(x - imageView.getX());
-        transition.setToY(y - imageView.getY());
-        transition.play();
-    }
-
-
     public void updatePosition(double newX, double newY, double widthFactor, double heightFactor) {
         imageView.setX(newX);
         imageView.setY(newY);
@@ -148,5 +142,32 @@ public class Car {
         imageView.setY(y);
     }
 
+    public void driveTo(double x, double y) {
+        TranslateTransition transition = new TranslateTransition(Duration.seconds(3), imageView);
+        transition.setToX(x - imageView.getX());
+        transition.setToY(y - imageView.getY());
+        transition.play();
+    }
+
+    public void driveThroughPath(double[][] path, boolean turnLeft) {
+        SequentialTransition sequentialTransition = new SequentialTransition();
+
+        for (int i = 0; i < path.length; i++) {
+            TranslateTransition transition = new TranslateTransition(Duration.seconds(2), imageView);
+            transition.setToX(path[i][0] - imageView.getX());
+            transition.setToY(path[i][1] - imageView.getY());
+
+            if (i == 0) {
+                // Ajouter une rotation au début du chemin
+                RotateTransition rotateTransition = new RotateTransition(Duration.seconds(1), imageView);
+                rotateTransition.setByAngle(turnLeft ? -90 : 90); // Tourne à gauche (-90°) ou à droite (+90°)
+                sequentialTransition.getChildren().add(rotateTransition);
+            }
+
+            sequentialTransition.getChildren().add(transition);
+        }
+
+        sequentialTransition.play();
+    }
 
 }
