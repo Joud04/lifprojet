@@ -21,18 +21,21 @@ import javafx.stage.Modality;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.NumberAxis;
+import javafx.animation.RotateTransition;
 import javafx.scene.chart.XYChart;
+import javafx.util.Duration;
+
 
 public class SimulationParking extends Application {
     private static final Logger LOGGER = Logger.getLogger(SimulationParking.class.getName());
 
     private static final int WIDTH = 1909;
     private static final int HEIGHT = 1021;
-    private static final int PARKING_ROWS = 10; // Augmenté à 10 lignes
-    public static final int PARKING_COLS = 8; // Augmenté à 8 colonnes
-    public static final int SLOT_WIDTH = 55;
-    public static final int SLOT_HEIGHT = 75;
-    public static final int SLOT_MARGIN = 10;
+    private static final int PARKING_ROWS = 12; // Augmenté à 10 lignes
+    public static final int PARKING_COLS = 10; // Augmenté à 8 colonnes
+    public static final int SLOT_WIDTH = 60;
+    public static final int SLOT_HEIGHT = 100;
+    public static final int SLOT_MARGIN = 15;
     private static final int ROAD_WIDTH = 100;
     private static final int PARKING_START_X = 1;
     private static final int PARKING_START_Y = 1;
@@ -269,6 +272,19 @@ public class SimulationParking extends Application {
         }
     }
 
+    private double[][] createPathToSlot(Parking parking, Slot slot, boolean turnLeft) {
+        double entryX = turnLeft ? WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50 : WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 50;
+        double entryY = HEIGHT / 2.0;
+
+        double aisleX = slot.getX(); // Position horizontale de l'allée
+        double aisleY = entryY;      // Position verticale de l'allée
+
+        return new double[][]{
+                {entryX, entryY},       // Entrée du parking depuis la route centrale
+                {aisleX, aisleY},       // Allée correspondant à la colonne du slot
+                {slot.getX(), slot.getY()} // Position finale du slot
+        };
+    }
 
     private void generateCars() {
         List<Vehicule> vehicules = loadVehicules(); // Charger les véhicules depuis le fichier
@@ -292,27 +308,13 @@ public class SimulationParking extends Application {
                     if (assignedParking != null) {
                         LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se dirige vers le parking " + assignedParking.getNom());
 
-                        double[][] path;
-                        boolean turnLeft = assignedParking.getNom().equals("P1"); // Tourne à gauche pour P1
-
-                        if (turnLeft) {
-                            path = new double[][]{
-                                    {WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50, HEIGHT / 2.0}, // Vers l'entrée du parking P1
-                                    {assignedParking.getX() + SLOT_WIDTH * 2, HEIGHT / 2.0}, // Vers l'allée du parking P1
-                                    {getNextAvailableSlot(assignedParking).getX(), getNextAvailableSlot(assignedParking).getY()} // Vers la place assignée
-                            };
-                        } else {
-                            path = new double[][]{
-                                    {WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 50, HEIGHT / 2.0}, // Vers l'entrée du parking P2
-                                    {assignedParking.getX() - SLOT_WIDTH * 2, HEIGHT / 2.0}, // Vers l'allée du parking P2
-                                    {getNextAvailableSlot(assignedParking).getX(), getNextAvailableSlot(assignedParking).getY()} // Vers la place assignée
-                            };
-                        }
-
-                        car.driveThroughPath(path, turnLeft); // Déplacement avec rotation selon la direction
-
+                        boolean turnLeft = assignedParking.getNom().equals("P1");
                         Slot slot = getNextAvailableSlot(assignedParking);
+
                         if (slot != null) {
+                            double[][] path = createPathToSlot(assignedParking, slot, turnLeft);
+                            car.driveThroughPath(path, turnLeft); // Suivre le chemin avec rotation
+
                             slot.setOccupied(true); // Marquer la place comme occupée
                             assignedParking.stationner(vehicule); // Stationner le véhicule
                         } else {
