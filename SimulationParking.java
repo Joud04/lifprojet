@@ -59,6 +59,7 @@ public class SimulationParking extends Application {
     private double speedMultiplier = 1.0; // Multiplicateur de vitesse (1x par défaut)
 
 
+
     public static void main(String[] args) {
         launch(args);
     }
@@ -79,29 +80,35 @@ public class SimulationParking extends Application {
         Label speedLabel = new Label("(x1.0)"); // Label initial
         Button accelerateButton = createAccelerateButton(speedLabel);
         root.getChildren().add(accelerateButton);
+
+        // Ajouter le bouton "Ralentir"
+        Button slowDownButton = createSlowDownButton(speedLabel);
+        root.getChildren().add(slowDownButton);
+
         root.getChildren().add(speedLabel);
 
-        // Positionner le label à côté du bouton "Accélérer"
-        speedLabel.setLayoutX(130); // Position légèrement à droite du bouton
-        speedLabel.setLayoutY(HEIGHT - 40); // Aligné verticalement avec le bouton
+        // Positionner le label à côté des boutons
+        speedLabel.setLayoutX(250); // Position légèrement à droite des boutons
+        speedLabel.setLayoutY(HEIGHT - 40); // Aligné verticalement avec les boutons
+
         cars = new ArrayList<>();
         parkings = new ArrayList<>();
+
         // Initialiser les parkings
         Parking p1 = new Parking("P1", PARKING_ROWS * PARKING_COLS, 100, 100, null, null, 1, 0.7);
         Parking p2 = new Parking("P2", PARKING_ROWS * PARKING_COLS, 800, 100, null, null, 1, 0.3);
         parkings.add(p1);
         parkings.add(p2);
-        drawParkingLayout();  // Appel directement dans start() pour dessiner tout en un
 
+        drawParkingLayout();
         generateCars();
-        Scene scene = new Scene(root);
-        scene.widthProperty().addListener((observable, oldWidth, newWidth) -> resizeCanvas());
-        scene.heightProperty().addListener((observable, oldHeight, newHeight) -> resizeCanvas());
 
+        Scene scene = new Scene(root);
         primaryStage.setTitle("Simulation de Parking");
         primaryStage.setScene(scene);
         primaryStage.show();
     }
+
 
     private void initializeSeries() {
         seriesP1 = new XYChart.Series<>();
@@ -244,6 +251,35 @@ public class SimulationParking extends Application {
         return accelerateButton;
     }
 
+    private Button createSlowDownButton(Label speedLabel) {
+        // Charger l'image du bouton
+        Image buttonImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/ralentir.jpg");
+        ImageView buttonImageView = new ImageView(buttonImage);
+        buttonImageView.setFitWidth(100); // Taille du bouton
+        buttonImageView.setFitHeight(50);
+
+        // Créer le bouton avec l'image
+        Button slowDownButton = new Button("", buttonImageView);
+        slowDownButton.setStyle("-fx-background-color: transparent;"); // Bouton transparent
+        slowDownButton.setLayoutX(140); // Positionner à côté du bouton "Accélérer"
+        slowDownButton.setLayoutY(HEIGHT - 55);
+
+        // Gestionnaire pour diminuer la vitesse
+        slowDownButton.setOnAction(event -> {
+            speedMultiplier /= 2; // Diviser la vitesse par 2
+            if (speedMultiplier < 0.25) { // Limiter la vitesse minimale à x0.25
+                speedMultiplier = 0.25;
+            }
+            speedLabel.setText("x" + String.format("%.1f", speedMultiplier)); // Mettre à jour l'affichage de la vitesse
+            LOGGER.info("Vitesse de la simulation divisée par 2 : " + speedMultiplier + ".");
+            updateCarSpeeds(); // Mettre à jour les vitesses des voitures en cours d'animation
+        });
+
+        addHoverAnimation(slowDownButton); // Ajouter l'animation au survol
+        return slowDownButton;
+    }
+
+
 
 
 
@@ -305,6 +341,9 @@ public class SimulationParking extends Application {
 
             for (int row = 0; row < PARKING_ROWS; row++) {
                 for (int col = 0; col < PARKING_COLS; col++) {
+                    if (row == PARKING_ROWS / 2) {
+                        continue; // Ignorer la ligne centrale
+                    }
                     double x = startX + col * (SLOT_WIDTH + SLOT_MARGIN);
                     double y = startY + row * (SLOT_HEIGHT + SLOT_MARGIN);
 
@@ -319,6 +358,7 @@ public class SimulationParking extends Application {
                 }
             }
         }
+
     }
 
 
@@ -328,43 +368,24 @@ public class SimulationParking extends Application {
         // Route centrale verticale
         gc.fillRect((WIDTH / 2.0 - ROAD_WIDTH / 2.0) * widthFactor, 0, ROAD_WIDTH * widthFactor, canvas.getHeight());
 
-        // Calcul des positions des routes horizontales
-        int p1Y = (int) ((PARKING_START_Y + 20 + (PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) / 2) * heightFactor);
-        int p2Y = (int) ((PARKING_START_Y + 20 + (PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) / 2) * heightFactor);
+        double roadY = PARKING_START_Y + (PARKING_ROWS / 2.0) * (SLOT_HEIGHT + SLOT_MARGIN) - 11; // Décalage positif
 
-        // Route horizontale pour P1 (à gauche)
-        gc.fillRect((WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 80) * widthFactor, p1Y - 10,
-                100 * widthFactor, ROAD_WIDTH * heightFactor);
 
-        // Route horizontale pour P2 (à droite)
-        gc.fillRect((WIDTH / 2.0 + ROAD_WIDTH / 2.0 - 20) * widthFactor, p2Y - 10,
-                100 * widthFactor, ROAD_WIDTH * heightFactor);
+        // Route horizontale pour P1 et P2 (étendue sur toute la largeur entre les parkings)
+        gc.fillRect(0, roadY * heightFactor, canvas.getWidth(), ROAD_WIDTH * heightFactor);
 
-        // Bordures jaunes
-        gc.setStroke(Color.YELLOW);
-        gc.setLineWidth(6 * Math.min(widthFactor, heightFactor));
-
-        // Bordure pour P1
-        gc.strokeLine((WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 80) * widthFactor,
-                p1Y - 10,
-                (WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 80) * widthFactor,
-                (p1Y - 10) + ROAD_WIDTH * heightFactor);
-
-        // Bordure pour P2
-        gc.strokeLine((WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 80) * widthFactor,
-                p2Y - 10,
-                (WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 80) * widthFactor,
-                (p2Y - 10) + ROAD_WIDTH * heightFactor);
-
-        // Marquages blancs sur la route centrale
+// Marquages blancs sur la route verticale (une seule ligne discontinue au centre)
         gc.setStroke(Color.WHITE);
         gc.setLineWidth(4 * Math.min(widthFactor, heightFactor));
+        for (double y = 0; y < canvas.getHeight(); y += 40) {
+            double centerX = WIDTH / 2.0 * widthFactor; // Position centrale de la route verticale
+            gc.strokeLine(centerX, y, centerX, y + 20); // Ligne discontinue au centre
+        }
 
-        for (int y = 0; y < canvas.getHeight(); y += 40) {
-            gc.strokeLine((WIDTH / 2.0 - ROAD_WIDTH / 4.0) * widthFactor, y,
-                    (WIDTH / 2.0 - ROAD_WIDTH / 4.0) * widthFactor, y + 20);
-            gc.strokeLine((WIDTH / 2.0 + ROAD_WIDTH / 4.0) * widthFactor, y,
-                    (WIDTH / 2.0 + ROAD_WIDTH / 4.0) * widthFactor, y + 20);
+        // Marquages blancs sur la route horizontale (discontinus)
+        for (double x = 0; x < canvas.getWidth(); x += 40) {
+            gc.strokeLine(x, roadY * heightFactor + ROAD_WIDTH / 2.0 - 2,
+                    x + 20, roadY * heightFactor + ROAD_WIDTH / 2.0 - 2);
         }
     }
 
@@ -374,7 +395,7 @@ public class SimulationParking extends Application {
         new Thread(() -> {
             for (Vehicule vehicule : vehicules) {
                 try {
-                    double startX = WIDTH / 2.0 - ROAD_WIDTH / 2.0;
+                    double startX = WIDTH / 2.0 - ROAD_WIDTH / 2.0 + 25;
                     double startY = HEIGHT - 50;
 
                     Car car = new Car(startX, startY, vehicule.getRegistration(), "voiture", vehicule.isAbonne(), vehicule.getPrixPropose());
@@ -430,12 +451,24 @@ public class SimulationParking extends Application {
 
     private Slot getNextAvailableSlot(Parking parking) {
         for (Slot slot : slots) {
+            // Vérifier si le slot appartient au parking et n'est pas occupé
             if (!slot.isOccupied() && slot.getParkingName().equals(parking.getNom())) {
+                int row = slot.getId() / PARKING_COLS;
+
+                // Exclure uniquement les slots directement sur la route horizontale
+                double roadY = PARKING_START_Y + (PARKING_ROWS / 2.0) * (SLOT_HEIGHT + SLOT_MARGIN) - 11;
+                if (slot.getY() >= roadY && slot.getY() <= roadY + ROAD_WIDTH) {
+                    continue; // Ignorer les slots sur la route horizontale
+                }
+
                 return slot; // Retourne le premier slot libre dans le parking assigné
             }
         }
         return null; // Aucun slot disponible dans ce parking
     }
+
+
+
 
 
 
