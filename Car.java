@@ -1,15 +1,23 @@
 package sa4.gestion_parkings;
 
-import javafx.animation.TranslateTransition;
-import javafx.animation.SequentialTransition;
-import javafx.animation.RotateTransition;
+import javafx.animation.*;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import javafx.scene.shape.Path;
+import javafx.scene.shape.MoveTo;
+import javafx.scene.shape.LineTo;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Logger;
+import javafx.animation.PathTransition;
+
 
 public class Car {
     private Image image;
@@ -23,6 +31,9 @@ public class Car {
     private double originalY;
     private double originalWidth;
     private double originalHeight;
+    private static final Logger LOGGER = Logger.getLogger(Car.class.getName());
+
+
 
     private Vehicule vehicule; // Référence à l'objet Vehicule
     // Constructeur modifié pour inclure les détails du véhicule
@@ -52,15 +63,20 @@ public class Car {
         imageView.setFitHeight(originalHeight);
 
         // Ajouter un événement de survol de la souris pour afficher les détails
-        imageView.setOnMouseEntered(event -> afficherDetails());
+        imageView.setOnMouseEntered(event -> {
+            double screenX = event.getScreenX();
+            double screenY = event.getScreenY();
+
+            afficherDetails(screenX, screenY);
+        });
 
         // Ajouter un événement de sortie de la souris pour fermer la fenêtre immédiatement
         imageView.setOnMouseExited(event -> fermerDetails());
 
     }
 
-    // Méthode pour afficher les détails dans une fenêtre personnalisée
-    private void afficherDetails() {
+    // Dans la méthode afficherDetails()
+    private void afficherDetails(double screenX, double screenY) {
         // Création d'une nouvelle fenêtre (Stage) pour afficher les détails
         if (detailStage == null || !detailStage.isShowing()) { // Vérifier si la fenêtre est fermée avant de la recréer
             detailStage = new Stage();
@@ -84,14 +100,15 @@ public class Car {
             Scene scene = new Scene(vbox, 300, 150);
             detailStage.setScene(scene);
 
-            // Positionner la fenêtre près de la voiture (en ajustant la position)
-            detailStage.setX(imageView.getX() + imageView.getFitWidth());
-            detailStage.setY(imageView.getY());
+            // Positionner la fenêtre près de la souris
+            detailStage.setX(screenX);
+            detailStage.setY(screenY);
 
             // Afficher la fenêtre
             detailStage.show();
         }
     }
+
 
     // Méthode pour fermer la fenêtre quand la souris quitte le véhicule
     private void fermerDetails() {
@@ -120,10 +137,34 @@ public class Car {
         transition.setAutoReverse(true); // Permet à l'animation de revenir à son point de départ
         transition.play();
     }
+    public void setAnimationSpeed(double speedMultiplier) {
+        for (Animation animation : activeAnimations) {
+            animation.setRate(speedMultiplier); // Ajuster la vitesse de l'animation
+        }
+    }
+
+
+    private List<Animation> activeAnimations = new ArrayList<>();
+
+    public void addAnimation(Animation animation) {
+        activeAnimations.add(animation);
+        animation.setOnFinished(event -> activeAnimations.remove(animation)); // Retirer l'animation une fois terminée
+    }
+
 
     public ImageView getImageView() {
         return imageView;
     }
+
+    public void driveTo(double x, double y, double speedMultiplier) {
+        TranslateTransition transition = new TranslateTransition(Duration.seconds(3 / speedMultiplier), imageView);
+        transition.setToX(x - imageView.getX());
+        transition.setToY(y - imageView.getY());
+        addAnimation(transition); // Enregistrer l'animation
+        transition.play();
+    }
+
+
 
     public void updatePosition(double newX, double newY, double widthFactor, double heightFactor) {
         imageView.setX(newX);
@@ -142,36 +183,34 @@ public class Car {
         imageView.setY(y);
     }
 
-    public void driveTo(double x, double y) {
-        TranslateTransition transition = new TranslateTransition(Duration.seconds(3), imageView);
-        transition.setToX(x - imageView.getX());
-        transition.setToY(y - imageView.getY());
-        transition.play();
-    }
-
-    public void driveThroughPath(double[][] path, boolean turnLeft) {
+    public void driveThroughPath(double[][] path, boolean turnLeft, double speedMultiplier) {
         SequentialTransition sequentialTransition = new SequentialTransition();
 
         for (int i = 0; i < path.length; i++) {
-            TranslateTransition transition = new TranslateTransition(Duration.seconds(2), imageView);
+            // Transition pour déplacer la voiture
+            TranslateTransition transition = new TranslateTransition(Duration.seconds(2 / speedMultiplier), imageView);
             transition.setToX(path[i][0] - imageView.getX());
             transition.setToY(path[i][1] - imageView.getY());
+            transition.setInterpolator(Interpolator.EASE_BOTH); // Adoucir le mouvement
 
             if (i == 0) {
-                // Rotation pour entrer dans le parking (gauche ou droite)
-                RotateTransition rotateTransition = new RotateTransition(Duration.seconds(1), imageView);
-                rotateTransition.setByAngle(turnLeft ? -90 : 90); // Tourne à gauche (-90°) ou à droite (+90°)
+                // Rotation initiale
+                RotateTransition rotateTransition = new RotateTransition(Duration.seconds(1.5 / speedMultiplier), imageView);
+                rotateTransition.setByAngle(turnLeft ? -90 : 90);
+                rotateTransition.setInterpolator(Interpolator.EASE_BOTH); // Adoucir la rotation
                 sequentialTransition.getChildren().add(rotateTransition);
             } else if (i == path.length - 1) {
-                // Rotation finale pour se garer verticalement
-                RotateTransition rotateToVertical = new RotateTransition(Duration.seconds(1), imageView);
-                rotateToVertical.setByAngle(turnLeft ? 90 : -90); // Ajuster l'angle pour se garer verticalement
+                // Rotation finale pour aligner la voiture
+                RotateTransition rotateToVertical = new RotateTransition(Duration.seconds(1.5 / speedMultiplier), imageView);
+                rotateToVertical.setByAngle(turnLeft ? 90 : -90);
+                rotateToVertical.setInterpolator(Interpolator.EASE_BOTH); // Adoucir la rotation
                 sequentialTransition.getChildren().add(rotateToVertical);
             }
 
             sequentialTransition.getChildren().add(transition);
         }
 
+        addAnimation(sequentialTransition); // Enregistrer l'animation
         sequentialTransition.play();
     }
 }
