@@ -36,27 +36,26 @@ public class Vehicule extends Thread {
     public void run() {
         try {
             LOGGER.info("🚗 Le véhicule " + registration + " démarre depuis le point d'entrée.");
-            Thread.sleep(2000); // Attente entre les entrées
+            Thread.sleep(5000);  // Attente entre les entrées
 
             NegociationManager negociationManager = new NegociationManager();
             this.parking = negociationManager.trouverParking(this, parkings);
 
             if (this.parking != null) {
                 LOGGER.info("🚗 Le véhicule " + registration + " se dirige vers le parking " + parking.getNom());
-                Thread.sleep(3000); // Simule le trajet vers le parking
-                parking.stationner(this);
-                Thread.sleep(Long.MAX_VALUE); // Reste stationné indéfiniment (véhicule ne quitte jamais)
-            } else {
-                LOGGER.info("❌ Le véhicule " + registration + " ne trouve pas de place ou négociation échouée, il quitte la simulation.");
+                Thread.sleep(3000);  // Simule le trajet vers le parking
 
-                // Simuler le départ du véhicule hors de l'écran
-                Car car = new Car(0, 0, registration, "voiture", isAbonne, prixPropose);
-                car.driveTo(0, -500); // Quitter par le haut de l'écran
+                parking.stationner(this);
+                Thread.sleep(Long.MAX_VALUE);  // Reste stationné indéfiniment (véhicule ne quitte jamais)
+
+            } else {
+                LOGGER.info("❌ Le véhicule " + registration + " ne trouve pas de place et quitte la simulation.");
             }
         } catch (Exception e) {
             LOGGER.warning("Erreur lors du stationnement du véhicule " + registration + " : " + e.getMessage());
         }
     }
+
 
     public double augmenterPrixPropose() {
         this.prixPropose *= 1.05; // Augmente le prix proposé de 5%
