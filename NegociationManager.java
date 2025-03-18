@@ -3,34 +3,46 @@ package sa4.gestion_parkings;
 import java.time.LocalTime;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.util.logging.Logger;
 import java.util.List;
-import java.util.Random;
+import java.util.logging.Logger;
 
 public class NegociationManager {
+
     private static final Logger LOGGER = Logger.getLogger(NegociationManager.class.getName());
 
+    /**
+     * Gère la négociation entre un véhicule et les parkings.
+     */
     public static boolean negocier(Vehicule vehicule, Parking p1, Parking p2) {
-        double prixInitialP1 = 10.0;
-        double prixInitialP2 = 7.0;
+        double prixInitialP1 = 10.0; // Tarif initial pour P1
+        double prixInitialP2 = 7.0;  // Tarif initial pour P2
 
+        // Ajustements des prix pour le week-end et la nuit
         LocalTime heureActuelle = LocalTime.now();
         DayOfWeek jourActuel = LocalDate.now().getDayOfWeek();
 
-        // Ajustements des prix pour le week-end et la nuit
         if (jourActuel == DayOfWeek.SATURDAY || jourActuel == DayOfWeek.SUNDAY) {
-            prixInitialP1 += 5;
+            prixInitialP1 += 5; // Augmentation pour le week-end
             prixInitialP2 += 5;
         }
+
         if (heureActuelle.isAfter(LocalTime.of(20, 0)) || heureActuelle.isBefore(LocalTime.of(5, 0))) {
-            prixInitialP1 += 2;
+            prixInitialP1 += 2; // Augmentation pour la nuit
             prixInitialP2 += 2;
         }
 
         // Réduction pour les abonnés
         if (vehicule.isAbonne()) {
-            prixInitialP1 *= 0.6;
-            prixInitialP2 *= 0.6;
+            prixInitialP1 *= 0.6; // Réduction de 40% pour P1
+            prixInitialP2 *= 0.6; // Réduction de 40% pour P2
+        }
+
+        // Augmentation des prix si le parking est presque plein (+75%)
+        if (p1 != null && p1.getNbrPlacesOccupees() >= p1.getNbrPlaces() * 0.75) {
+            prixInitialP1 *= 1.25; // Augmentation de 25%
+        }
+        if (p2 != null && p2.getNbrPlacesOccupees() >= p2.getNbrPlaces() * 0.75) {
+            prixInitialP2 *= 1.25; // Augmentation de 25%
         }
 
         // Négociation avec P1
@@ -51,74 +63,53 @@ public class NegociationManager {
             }
         }
 
+        LOGGER.info("❌ Le véhicule " + vehicule.getRegistration() + " ne trouve pas de place et quitte.");
         return false; // Échec de la négociation
     }
 
-
+    /**
+     * Méthode pour négocier le prix entre un véhicule et un parking.
+     */
     private static double negocierPrix(Vehicule vehicule, Parking parking, double prixInitial) {
         double prixPropose = vehicule.getPrixPropose();
         double prixParking = prixInitial;
         int tours = 0;
-        final int MAX_TOURS = 3;
+        final int MAX_TOURS = 3; // Nombre maximum de tours de négociation
 
         while (tours < MAX_TOURS) {
-            LOGGER.info("Tour " + (tours + 1) + " - " + parking.getNom() + " propose : " + prixParking + "€, " +
-                    vehicule.getRegistration() + " propose : " + prixPropose + "€");
+            LOGGER.info("Tour " + (tours + 1) + " - " + parking.getNom() + " propose : " + prixParking + "€, "
+                    + vehicule.getRegistration() + " propose : " + prixPropose + "€");
 
             if (prixPropose >= prixParking) {
-                return prixParking;
+                return prixParking; // Accord trouvé
             }
 
-            prixParking = parking.reduirePrix(prixParking);
-            prixPropose = vehicule.augmenterPrixPropose();
+            // Ajustement des propositions
+            prixParking = parking.reduirePrix(prixParking); // Réduction du parking (-5%)
+            prixPropose = vehicule.augmenterPrixPropose(); // Augmentation du véhicule (+5%)
             tours++;
         }
 
-        return -1; // Échec de la négociation
+        return -1; // Échec de la négociation après MAX_TOURS
     }
-    // Méthode pour trouver un parking en fonction du nombre de places occupées
+
+    /**
+     * Méthode pour trouver un parking en fonction des préférences et des disponibilités.
+     */
     public static Parking trouverParking(Vehicule vehicule, List<Parking> parkings) {
-        Random rand = new Random();
-        double negociationSuccessRate = 0.7; // 70% de chance de réussir la négociation
+        Parking p1 = parkings.size() > 0 ? parkings.get(0) : null; // Premier parking (P1)
+        Parking p2 = parkings.size() > 1 ? parkings.get(1) : null; // Deuxième parking (P2)
 
-        // Vérifier si la négociation réussit
-        if (rand.nextDouble() < negociationSuccessRate) {
-            // Logique actuelle pour trouver un parking disponible
-            Parking p1 = parkings.get(0);
-            Parking p2 = parkings.size() > 1 ? parkings.get(1) : null;
+        LOGGER.info("🔍 Recherche d'un parking pour le véhicule " + vehicule.getRegistration());
 
-            // Utiliser un générateur aléatoire pour simuler une décision basée sur le facteur de préférence
-            double randomValue = rand.nextDouble();
+        // Essayer d'abord avec P1 puis avec P2
+        boolean resultP1 = negocier(vehicule, p1, null);
+        if (resultP1) return p1;
 
-            // Par exemple, si le facteur de préférence de p1 est 0.7, il a 70% de chance d'être choisi
-            if (randomValue < p1.getPreferenceFactor()) {
-                boolean resultP1 = negocier(vehicule, p1, null);
-                if (resultP1) {
-                    return p1;
-                }
-            } else {
-                boolean resultP2 = negocier(vehicule, null, p2);
-                if (resultP2) {
-                    return p2;
-                }
-            }
+        boolean resultP2 = negocier(vehicule, null, p2);
+        if (resultP2) return p2;
 
-            // Si aucune négociation n'est réussie, essayer l'autre parking
-            if (randomValue < p1.getPreferenceFactor()) {
-                boolean resultP2 = negocier(vehicule, null, p2);
-                if (resultP2) {
-                    return p2;
-                }
-            } else {
-                boolean resultP1 = negocier(vehicule, p1, null);
-                if (resultP1) {
-                    return p1;
-                }
-            }
-        }
-
-        // Négociation échouée, même si des places sont disponibles
-        LOGGER.warning("❌ Négociation échouée pour le véhicule " + vehicule.getRegistration());
+        LOGGER.warning("❌ Aucun parking trouvé après négociation pour le véhicule " + vehicule.getRegistration());
         return null; // Aucun parking trouvé
     }
 }
