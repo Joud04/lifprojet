@@ -37,7 +37,7 @@ public class SimulationParking extends Application {
 
     private static final int WIDTH = 1909;
     private static final int HEIGHT = 1021;
-    private static final int PARKING_ROWS = 10;
+    public static final int PARKING_ROWS = 10;
     public static final int PARKING_COLS = 10;
     public static final int SLOT_WIDTH = 55;
     public static final int SLOT_HEIGHT = 75;
@@ -108,7 +108,6 @@ public class SimulationParking extends Application {
         primaryStage.setScene(scene);
         primaryStage.show();
     }
-
 
     private void initializeSeries() {
         seriesP1 = new XYChart.Series<>();
@@ -250,10 +249,9 @@ public class SimulationParking extends Application {
 
         return accelerateButton;
     }
-
     private Button createSlowDownButton(Label speedLabel) {
         // Charger l'image du bouton
-        Image buttonImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/ralentir.jpg");
+        Image buttonImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/ralentir.png");
         ImageView buttonImageView = new ImageView(buttonImage);
         buttonImageView.setFitWidth(100); // Taille du bouton
         buttonImageView.setFitHeight(50);
@@ -267,8 +265,8 @@ public class SimulationParking extends Application {
         // Gestionnaire pour diminuer la vitesse
         slowDownButton.setOnAction(event -> {
             speedMultiplier /= 2; // Diviser la vitesse par 2
-            if (speedMultiplier < 0.25) { // Limiter la vitesse minimale à x0.25
-                speedMultiplier = 0.25;
+            if (speedMultiplier < 1) { // Limiter la vitesse minimale à x1
+                speedMultiplier = 1;
             }
             speedLabel.setText("x" + String.format("%.1f", speedMultiplier)); // Mettre à jour l'affichage de la vitesse
             LOGGER.info("Vitesse de la simulation divisée par 2 : " + speedMultiplier + ".");
@@ -278,8 +276,6 @@ public class SimulationParking extends Application {
         addHoverAnimation(slowDownButton); // Ajouter l'animation au survol
         return slowDownButton;
     }
-
-
 
 
 
@@ -316,49 +312,86 @@ public class SimulationParking extends Application {
         double widthFactor = canvas.getWidth() / (double) WIDTH;
         double heightFactor = canvas.getHeight() / (double) HEIGHT;
 
+        // Fond du parking
         gc.setFill(Color.DARKGRAY);
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
 
+        // Dessiner les routes
         drawRoads(gc, widthFactor, heightFactor);
 
-        // Dessiner directement les places de parking sans appeler une méthode externe
-        gc.setFill(Color.LIGHTGRAY);
-
-
-        // Calcul de la largeur et de la hauteur des parkings avec mise à l'échelle
-        int parkingWidth = (int) ((PARKING_COLS * (SLOT_WIDTH + SLOT_MARGIN)) * widthFactor);
-        int parkingHeight = (int) ((PARKING_ROWS * (SLOT_HEIGHT + SLOT_MARGIN)) * heightFactor);
-
-        // Calcul de la position du parking de droite en fonction de la largeur du canevas
-        // Calcul correct de la position de départ du parking de droite
-        int rightParkingStartX = (int) (WIDTH - PARKING_START_X - (PARKING_COLS * (SLOT_WIDTH + SLOT_MARGIN)));
-
-
-// Création des parkings et des places de stationnement
+        // Dessiner les slots
         for (int p = 0; p < 2; p++) {
-            int startX = (p == 0) ? PARKING_START_X : rightParkingStartX;
+            int startX = (p == 0) ? PARKING_START_X : WIDTH - PARKING_START_X - (PARKING_COLS * (SLOT_WIDTH + SLOT_MARGIN));
             int startY = PARKING_START_Y;
 
             for (int row = 0; row < PARKING_ROWS; row++) {
                 for (int col = 0; col < PARKING_COLS; col++) {
+                    // Ignorer la ligne centrale où se trouve la route horizontale
                     if (row == PARKING_ROWS / 2) {
-                        continue; // Ignorer la ligne centrale
+                        continue;
                     }
+
                     double x = startX + col * (SLOT_WIDTH + SLOT_MARGIN);
                     double y = startY + row * (SLOT_HEIGHT + SLOT_MARGIN);
 
+                    // Dessiner le slot avec bordures et marquages
                     gc.setFill(Color.LIGHTGRAY);
                     gc.fillRect(x * widthFactor, y * heightFactor, SLOT_WIDTH * widthFactor, SLOT_HEIGHT * heightFactor);
-                    gc.setStroke(Color.WHITE);
-                    gc.strokeRect(x * widthFactor, y * heightFactor, SLOT_WIDTH * widthFactor, SLOT_HEIGHT * heightFactor);
 
+
+                    // Ajouter le slot à la liste
                     String parkingName = (p == 0) ? "P1" : "P2";
                     Slot slot = new Slot(slotIndex++, x, y, parkingName);
                     slots.add(slot);
+
+                    // Ajouter les bordures blanches pour délimiter chaque slot
+                    gc.setStroke(Color.WHITE);
+                    gc.setLineWidth(4.0 * Math.min(widthFactor, heightFactor));
+
+                    // Ligne verticale gauche
+                    gc.strokeLine(
+                            x * widthFactor,
+                            y * heightFactor,
+                            x * widthFactor,
+                            (y + SLOT_HEIGHT) * heightFactor
+                    );
+
+                    // Ligne verticale droite
+                    gc.strokeLine(
+                            (x + SLOT_WIDTH) * widthFactor,
+                            y * heightFactor,
+                            (x + SLOT_WIDTH) * widthFactor,
+                            (y + SLOT_HEIGHT) * heightFactor
+                    );
+
+                    // Pied du "T" inversé à gauche
+                    double footLength = SLOT_WIDTH / 5.0; // Longueur du pied du "T"
+                    gc.strokeLine(
+                            x * widthFactor - footLength / 2.0,
+                            (y + SLOT_HEIGHT) * heightFactor,
+                            x * widthFactor + footLength / 2.0,
+                            (y + SLOT_HEIGHT) * heightFactor
+                    );
+
+                    // Pied du "T" inversé à droite
+                    gc.strokeLine(
+                            (x + SLOT_WIDTH - footLength / 2.0) * widthFactor,
+                            (y + SLOT_HEIGHT) * heightFactor,
+                            (x + SLOT_WIDTH + footLength / 2.0) * widthFactor,
+                            (y + SLOT_HEIGHT) * heightFactor
+                    );
+// Ligne horizontale en haut du slot
+                    gc.strokeLine(
+                            x * widthFactor,
+                            y * heightFactor,
+                            (x + SLOT_WIDTH) * widthFactor,
+                            y * heightFactor
+                    );
+
                 }
             }
-        }
 
+        }
     }
 
 
@@ -450,21 +483,23 @@ public class SimulationParking extends Application {
     }
 
     private Slot getNextAvailableSlot(Parking parking) {
+        List<Slot> availableSlots = new ArrayList<>();
+
+        // Parcourir tous les slots pour trouver ceux qui appartiennent au parking et sont libres
         for (Slot slot : slots) {
-            // Vérifier si le slot appartient au parking et n'est pas occupé
             if (!slot.isOccupied() && slot.getParkingName().equals(parking.getNom())) {
-                int row = slot.getId() / PARKING_COLS;
-
-                // Exclure uniquement les slots directement sur la route horizontale
-                double roadY = PARKING_START_Y + (PARKING_ROWS / 2.0) * (SLOT_HEIGHT + SLOT_MARGIN) - 11;
-                if (slot.getY() >= roadY && slot.getY() <= roadY + ROAD_WIDTH) {
-                    continue; // Ignorer les slots sur la route horizontale
-                }
-
-                return slot; // Retourne le premier slot libre dans le parking assigné
+                availableSlots.add(slot); // Ajouter le slot libre à la liste
             }
         }
-        return null; // Aucun slot disponible dans ce parking
+
+        // Si aucun slot n'est disponible, retourner null
+        if (availableSlots.isEmpty()) {
+            return null;
+        }
+
+        // Choisir un slot aléatoire parmi les slots disponibles
+        Random random = new Random();
+        return availableSlots.get(random.nextInt(availableSlots.size()));
     }
 
 
