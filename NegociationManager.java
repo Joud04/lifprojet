@@ -4,6 +4,7 @@ import java.time.LocalTime;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Random;
 import java.util.logging.Logger;
 
 public class NegociationManager {
@@ -102,14 +103,31 @@ public class NegociationManager {
 
         LOGGER.info("🔍 Recherche d'un parking pour le véhicule " + vehicule.getRegistration());
 
-        // Essayer d'abord avec P1 puis avec P2
-        boolean resultP1 = negocier(vehicule, p1, null);
-        if (resultP1) return p1;
+        if (p1 != null && p2 != null) {
+            Random random = new Random();
+            boolean preferP1 = random.nextBoolean(); // Décision aléatoire pour P1 ou P2
 
-        boolean resultP2 = negocier(vehicule, null, p2);
-        if (resultP2) return p2;
+            if (preferP1 && p1.isPlaceDisponible()) {
+                LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " choisit le parking " + p1.getNom());
+                return p1;
+            } else if (p2.isPlaceDisponible()) {
+                LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " choisit le parking " + p2.getNom());
+                return p2;
+            }
+        }
 
-        LOGGER.warning("❌ Aucun parking trouvé après négociation pour le véhicule " + vehicule.getRegistration());
-        return null; // Aucun parking trouvé
+        if (p1 != null && p1.isPlaceDisponible()) {
+            LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " choisit le parking " + p1.getNom());
+            return p1;
+        }
+
+        if (p2 != null && p2.isPlaceDisponible()) {
+            LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " choisit le parking " + p2.getNom());
+            return p2;
+        }
+
+        LOGGER.warning("❌ Aucun parking trouvé pour le véhicule " + vehicule.getRegistration());
+        return null;
     }
+
 }
