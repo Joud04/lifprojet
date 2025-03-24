@@ -16,7 +16,6 @@ import javafx.scene.shape.LineTo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
-import javafx.animation.PathTransition;
 
 
 public class Car {
@@ -61,6 +60,8 @@ public class Car {
         imageView.setY(y);
         imageView.setFitWidth(originalWidth);
         imageView.setFitHeight(originalHeight);
+
+
 
         // Ajouter un événement de survol de la souris pour afficher les détails
         imageView.setOnMouseEntered(event -> {
@@ -139,10 +140,9 @@ public class Car {
     }
     public void setAnimationSpeed(double speedMultiplier) {
         for (Animation animation : activeAnimations) {
-            animation.setRate(speedMultiplier); // Ajuster la vitesse de l'animation
+            animation.setRate(speedMultiplier); // Ajuster le taux d'animation
         }
     }
-
 
     private List<Animation> activeAnimations = new ArrayList<>();
 
@@ -187,23 +187,17 @@ public class Car {
         SequentialTransition sequentialTransition = new SequentialTransition();
 
         for (int i = 0; i < path.length; i++) {
-            // Transition pour déplacer la voiture
-            TranslateTransition transition = new TranslateTransition(Duration.seconds(2 / speedMultiplier), imageView);
+            TranslateTransition transition = new TranslateTransition(Duration.seconds(1 / speedMultiplier), imageView);
             transition.setToX(path[i][0] - imageView.getX());
             transition.setToY(path[i][1] - imageView.getY());
-            transition.setInterpolator(Interpolator.EASE_BOTH); // Adoucir le mouvement
 
             if (i == 0) {
-                // Rotation initiale
-                RotateTransition rotateTransition = new RotateTransition(Duration.seconds(1.5 / speedMultiplier), imageView);
+                RotateTransition rotateTransition = new RotateTransition(Duration.seconds(1 / speedMultiplier), imageView);
                 rotateTransition.setByAngle(turnLeft ? -90 : 90);
-                rotateTransition.setInterpolator(Interpolator.EASE_BOTH); // Adoucir la rotation
                 sequentialTransition.getChildren().add(rotateTransition);
             } else if (i == path.length - 1) {
-                // Rotation finale pour aligner la voiture
-                RotateTransition rotateToVertical = new RotateTransition(Duration.seconds(1.5 / speedMultiplier), imageView);
+                RotateTransition rotateToVertical = new RotateTransition(Duration.seconds(1 / speedMultiplier), imageView);
                 rotateToVertical.setByAngle(turnLeft ? 90 : -90);
-                rotateToVertical.setInterpolator(Interpolator.EASE_BOTH); // Adoucir la rotation
                 sequentialTransition.getChildren().add(rotateToVertical);
             }
 
@@ -213,4 +207,8 @@ public class Car {
         addAnimation(sequentialTransition); // Enregistrer l'animation
         sequentialTransition.play();
     }
+
+
+
+
 }
