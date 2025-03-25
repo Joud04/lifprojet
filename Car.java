@@ -78,16 +78,13 @@ public class Car {
 
     // Dans la méthode afficherDetails()
     private void afficherDetails(double screenX, double screenY) {
-        // Création d'une nouvelle fenêtre (Stage) pour afficher les détails
-        if (detailStage == null || !detailStage.isShowing()) { // Vérifier si la fenêtre est fermée avant de la recréer
+        if (detailStage == null || !detailStage.isShowing()) {
             detailStage = new Stage();
             detailStage.setTitle("Détails du véhicule");
 
-            // Créer un VBox pour afficher le texte
             VBox vbox = new VBox();
             vbox.setSpacing(10);
 
-            // Créer un Label pour afficher les informations du véhicule
             Label detailsLabel = new Label();
             String details = "Immatriculation : " + immatriculation + "\n" +
                     "Type : " + type + "\n" +
@@ -97,18 +94,16 @@ public class Car {
 
             vbox.getChildren().add(detailsLabel);
 
-            // Créer la scène et l'ajouter au stage
             Scene scene = new Scene(vbox, 300, 150);
             detailStage.setScene(scene);
 
-            // Positionner la fenêtre près de la souris
             detailStage.setX(screenX);
             detailStage.setY(screenY);
 
-            // Afficher la fenêtre
             detailStage.show();
         }
     }
+
 
 
     // Méthode pour fermer la fenêtre quand la souris quitte le véhicule
@@ -207,8 +202,4 @@ public class Car {
         addAnimation(sequentialTransition); // Enregistrer l'animation
         sequentialTransition.play();
     }
-
-
-
-
 }
