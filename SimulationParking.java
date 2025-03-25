@@ -1,5 +1,6 @@
 package sa4.gestion_parkings;
 
+import javafx.animation.TranslateTransition;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
@@ -97,6 +98,7 @@ public class SimulationParking extends Application {
         // Initialiser les parkings
         Parking p1 = new Parking("P1", PARKING_ROWS * PARKING_COLS, 100, 100, null, null, 1, 0.7);
         Parking p2 = new Parking("P2", PARKING_ROWS * PARKING_COLS, 800, 100, null, null, 1, 0.3);
+
         parkings.add(p1);
         parkings.add(p2);
 
@@ -311,10 +313,11 @@ public class SimulationParking extends Application {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         double widthFactor = canvas.getWidth() / (double) WIDTH;
         double heightFactor = canvas.getHeight() / (double) HEIGHT;
-
+        // Charger l'image de fond
+        Image parkingBackground = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/parking_background.png");
         // Fond du parking
-        gc.setFill(Color.DARKGRAY);
-        gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+
+        gc.drawImage(parkingBackground, 0, 0, canvas.getWidth(), canvas.getHeight());
 
         // Dessiner les routes
         drawRoads(gc, widthFactor, heightFactor);
@@ -387,6 +390,7 @@ public class SimulationParking extends Application {
                             (x + SLOT_WIDTH) * widthFactor,
                             y * heightFactor
                     );
+
 
                 }
             }
@@ -483,29 +487,26 @@ public class SimulationParking extends Application {
     }
 
     private Slot getNextAvailableSlot(Parking parking) {
-        List<Slot> availableSlots = new ArrayList<>();
-
-        // Parcourir tous les slots pour trouver ceux qui appartiennent au parking et sont libres
-        for (Slot slot : slots) {
-            if (!slot.isOccupied() && slot.getParkingName().equals(parking.getNom())) {
-                availableSlots.add(slot); // Ajouter le slot libre à la liste
-            }
-        }
-
-        // Si aucun slot n'est disponible, retourner null
-        if (availableSlots.isEmpty()) {
+        if (parking == null) {
+            LOGGER.warning("Le parking fourni est null !");
             return null;
         }
 
-        // Choisir un slot aléatoire parmi les slots disponibles
+        List<Slot> availableSlots = new ArrayList<>();
+        for (Slot slot : slots) {
+            if (slot != null && !slot.isOccupied() && slot.getParkingName().equals(parking.getNom())) {
+                availableSlots.add(slot);
+            }
+        }
+
+        if (availableSlots.isEmpty()) {
+            LOGGER.warning("Aucun emplacement disponible trouvé pour le parking " + parking.getNom());
+            return null;
+        }
+
         Random random = new Random();
         return availableSlots.get(random.nextInt(availableSlots.size()));
     }
-
-
-
-
-
 
 
     private List<Vehicule> loadVehicules() {
@@ -555,5 +556,7 @@ public class SimulationParking extends Application {
             car.setAnimationSpeed(speedMultiplier); // Appliquer le nouveau multiplicateur de vitesse
         }
     }
+
+
 
 }
