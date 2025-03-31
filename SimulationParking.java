@@ -1,5 +1,6 @@
 package sa4.gestion_parkings;
 
+import javafx.animation.Animation;
 import javafx.animation.TranslateTransition;
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -442,9 +443,9 @@ public class SimulationParking extends Application {
 
                     // Animation initiale vers le centre de la route
                     car.driveTo(startX, HEIGHT / 2.0, speedMultiplier);
-                    Thread.sleep(2000); // Temps pour atteindre le centre
+                    Thread.sleep((long) (2000 / speedMultiplier)); // Temps ajusté par le multiplicateur de vitesse pour atteindre le centre
 
-                    Parking assignedParking = NegociationManager.trouverParking(vehicule, parkings);
+                    Parking assignedParking = assignParking(vehicule, speedMultiplier); // Utiliser la méthode assignParking avec speedMultiplier
                     if (assignedParking != null) {
                         LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se dirige vers le parking " + assignedParking.getNom());
 
@@ -465,7 +466,7 @@ public class SimulationParking extends Application {
                         car.driveTo(WIDTH / 2.0 - ROAD_WIDTH / 2.0, -100, speedMultiplier); // Quitter par le haut
                     }
 
-                    Thread.sleep(1000); // Délai avant l'apparition du prochain véhicule
+                    Thread.sleep((long) (1000 / speedMultiplier)); // Délai ajusté par le multiplicateur de vitesse avant l'apparition du prochain véhicule
 
                 } catch (InterruptedException e) {
                     LOGGER.warning("Erreur lors de l'entrée des véhicules : " + e.getMessage());
@@ -473,6 +474,7 @@ public class SimulationParking extends Application {
             }
         }).start();
     }
+
     private double[][] createPathToSlot(Parking parking, Slot slot, boolean turnLeft) {
         double entryX = turnLeft ? WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50 : WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 50;
         double entryY = HEIGHT / 2.0;
@@ -531,10 +533,10 @@ public class SimulationParking extends Application {
         return vehicules;
     }
 
-    private Parking assignParking(Vehicule vehicule) {
+    private Parking assignParking(Vehicule vehicule, double speedMultiplier) {
         // On modifie ici pour limiter l'attribution à seulement p1 et p2
         for (Parking parking : parkings) {
-            if (NegociationManager.negocier(vehicule, parking, parking)) {
+            if (NegociationManager.negocier(vehicule, parking, parking, speedMultiplier)) {
                 return parking;  // Retourne le parking assigné
             }
         }
@@ -551,12 +553,14 @@ public class SimulationParking extends Application {
             car.updatePosition(newX, newY, widthFactor, heightFactor);
         }
     }
+
     private void updateCarSpeeds() {
         for (Car car : cars) {
             car.setAnimationSpeed(speedMultiplier); // Appliquer le nouveau multiplicateur de vitesse
+            for (Animation animation : car.getActiveAnimations()) {
+                animation.setRate(speedMultiplier); // Ajuster le taux d'animation
+            }
         }
     }
-
-
 
 }
