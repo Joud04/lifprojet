@@ -23,7 +23,7 @@ public class Main extends Application {
         root = new StackPane();
 
         // Charger l'image de fond
-        Image mercedesImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/parking-modified.jpeg");
+        Image mercedesImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/parking-modified.jpg");
         mercedesImageView = new ImageView(mercedesImage);
         mercedesImageView.setPreserveRatio(false);
         mercedesImageView.setSmooth(true);
