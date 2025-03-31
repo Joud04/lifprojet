@@ -41,7 +41,7 @@ public class SimulationParking extends Application {
     public static final int PARKING_ROWS = 10;
     public static final int PARKING_COLS = 10;
     public static final int SLOT_WIDTH = 55;
-    public static final int SLOT_HEIGHT = 75;
+    public static final int SLOT_HEIGHT = 76;
     public static final int SLOT_MARGIN = 20;
     private static final int ROAD_WIDTH = 100;
     private static final int PARKING_START_X = 30;
@@ -96,8 +96,8 @@ public class SimulationParking extends Application {
         parkings = new ArrayList<>();
 
         // Initialiser les parkings
-        Parking p1 = new Parking("P1", PARKING_ROWS * PARKING_COLS, 100, 100, null, null, 1, 0.7);
-        Parking p2 = new Parking("P2", PARKING_ROWS * PARKING_COLS, 800, 100, null, null, 1, 0.3);
+        Parking p1 = new Parking("P1", PARKING_ROWS * PARKING_COLS, 100, 100, null, null, 1, 0.6);
+        Parking p2 = new Parking("P2", PARKING_ROWS * PARKING_COLS, 800, 100, null, null, 1, 0.4);
 
         parkings.add(p1);
         parkings.add(p2);
@@ -338,7 +338,7 @@ public class SimulationParking extends Application {
                     double y = startY + row * (SLOT_HEIGHT + SLOT_MARGIN);
 
                     // Dessiner le slot avec bordures et marquages
-                    gc.setFill(Color.LIGHTGRAY);
+                    gc.setFill(Color.TRANSPARENT);
                     gc.fillRect(x * widthFactor, y * heightFactor, SLOT_WIDTH * widthFactor, SLOT_HEIGHT * heightFactor);
 
 
