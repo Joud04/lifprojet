@@ -63,25 +63,19 @@ public class Parking {
             placesOccupe.add(false); // Initialisation des places comme libres
         }
     }
+
     public synchronized double[] getEmplacementLibre() {
         for (int i = 0; i < placesOccupe.size(); i++) {
             if (!placesOccupe.get(i)) { // Vérifie si la place est libre
                 placesOccupe.set(i, true); // Marque la place comme occupée
-
-                int row = i / SimulationParking.PARKING_COLS; // Ligne
-                int col = i % SimulationParking.PARKING_COLS; // Colonne
-
                 // Calcul précis de la position du slot
-                double emplacementX = x + col * (SimulationParking.SLOT_WIDTH + SimulationParking.SLOT_MARGIN);
-                double emplacementY = y + row * (SimulationParking.SLOT_HEIGHT + SimulationParking.SLOT_MARGIN);
-
+                double emplacementX = x + (i % SimulationParking.PARKING_COLS) * (SimulationParking.SLOT_WIDTH + SimulationParking.SLOT_MARGIN);
+                double emplacementY = y + (i / SimulationParking.PARKING_COLS) * (SimulationParking.SLOT_HEIGHT + SimulationParking.SLOT_MARGIN);
                 return new double[]{emplacementX, emplacementY};
             }
         }
         return null; // Aucun emplacement libre trouvé
     }
-
-
 
     public int getX() {
         return x;
