@@ -160,7 +160,6 @@ public class Car {
     }
 
 
-
     public void updatePosition(double newX, double newY, double widthFactor, double heightFactor) {
         imageView.setX(newX);
         imageView.setY(newY);
@@ -176,6 +175,10 @@ public class Car {
     public void setPosition(double x, double y) {
         imageView.setX(x);
         imageView.setY(y);
+    }
+
+    public List<Animation> getActiveAnimations() {
+        return activeAnimations;
     }
 
     public void driveThroughPath(double[][] path, boolean turnLeft, double speedMultiplier) {
