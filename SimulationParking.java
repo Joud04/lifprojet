@@ -1,6 +1,5 @@
 package sa4.gestion_parkings;
 
-import javafx.animation.Animation;
 import javafx.animation.TranslateTransition;
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -97,8 +96,8 @@ public class SimulationParking extends Application {
         parkings = new ArrayList<>();
 
         // Initialiser les parkings
-        Parking p1 = new Parking("P1", PARKING_ROWS * PARKING_COLS, 100, 100, null, null, 1, 0.6);
-        Parking p2 = new Parking("P2", PARKING_ROWS * PARKING_COLS, 800, 100, null, null, 1, 0.4);
+        Parking p1 = new Parking("P1", PARKING_ROWS * PARKING_COLS, 100, 100, null, null, 1, 0.7);
+        Parking p2 = new Parking("P2", PARKING_ROWS * PARKING_COLS, 800, 100, null, null, 1, 0.3);
 
         parkings.add(p1);
         parkings.add(p2);
@@ -236,8 +235,8 @@ public class SimulationParking extends Application {
         accelerateButton.setOnAction(event -> {
             speedMultiplier *= 2; // Doubler la vitesse
 
-            if (speedMultiplier > 32) { // Limiter la vitesse maximale à x32
-                speedMultiplier = 32;
+            if (speedMultiplier > 64) { // Limiter la vitesse maximale à x32
+                speedMultiplier = 64;
             }
 
             speedLabel.setText("x" + String.format("%.1f", speedMultiplier)); // Mettre à jour l'affichage de la vitesse
@@ -443,9 +442,9 @@ public class SimulationParking extends Application {
 
                     // Animation initiale vers le centre de la route
                     car.driveTo(startX, HEIGHT / 2.0, speedMultiplier);
-                    Thread.sleep((long) (2000 / speedMultiplier)); // Temps ajusté par le multiplicateur de vitesse pour atteindre le centre
+                    Thread.sleep((long) (2000 / speedMultiplier)); // Temps pour atteindre le centre
 
-                    Parking assignedParking = assignParking(vehicule, speedMultiplier); // Utiliser la méthode assignParking avec speedMultiplier
+                    Parking assignedParking = NegociationManager.trouverParking(vehicule, parkings, speedMultiplier);
                     if (assignedParking != null) {
                         LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se dirige vers le parking " + assignedParking.getNom());
 
@@ -466,7 +465,7 @@ public class SimulationParking extends Application {
                         car.driveTo(WIDTH / 2.0 - ROAD_WIDTH / 2.0, -100, speedMultiplier); // Quitter par le haut
                     }
 
-                    Thread.sleep((long) (1000 / speedMultiplier)); // Délai ajusté par le multiplicateur de vitesse avant l'apparition du prochain véhicule
+                    Thread.sleep(1000); // Délai avant l'apparition du prochain véhicule
 
                 } catch (InterruptedException e) {
                     LOGGER.warning("Erreur lors de l'entrée des véhicules : " + e.getMessage());
@@ -474,7 +473,6 @@ public class SimulationParking extends Application {
             }
         }).start();
     }
-
     private double[][] createPathToSlot(Parking parking, Slot slot, boolean turnLeft) {
         double entryX = turnLeft ? WIDTH / 2.0 - ROAD_WIDTH / 2.0 - 50 : WIDTH / 2.0 + ROAD_WIDTH / 2.0 + 50;
         double entryY = HEIGHT / 2.0;
@@ -533,10 +531,10 @@ public class SimulationParking extends Application {
         return vehicules;
     }
 
-    private Parking assignParking(Vehicule vehicule, double speedMultiplier) {
+    private Parking assignParking(Vehicule vehicule) {
         // On modifie ici pour limiter l'attribution à seulement p1 et p2
         for (Parking parking : parkings) {
-            if (NegociationManager.negocier(vehicule, parking, parking, speedMultiplier)) {
+            if (NegociationManager.negocier(vehicule, parking, parking)) {
                 return parking;  // Retourne le parking assigné
             }
         }
@@ -553,14 +551,12 @@ public class SimulationParking extends Application {
             car.updatePosition(newX, newY, widthFactor, heightFactor);
         }
     }
-
     private void updateCarSpeeds() {
         for (Car car : cars) {
             car.setAnimationSpeed(speedMultiplier); // Appliquer le nouveau multiplicateur de vitesse
-            for (Animation animation : car.getActiveAnimations()) {
-                animation.setRate(speedMultiplier); // Ajuster le taux d'animation
-            }
         }
     }
+
+
 
 }
