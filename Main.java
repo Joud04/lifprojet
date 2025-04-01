@@ -114,12 +114,22 @@ public class Main extends Application {
 
         // Ajouter l'image dans le panneau
         mapPane.getChildren().add(mapImageView);
+        Image pointImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/loca1.png");
 
-        // Ajouter les points rouges interactifs (Cercle rouge)
-        Circle lyonPoint = new Circle(960, 520, 10, Color.RED); // Coordonnées approximatives pour le cœur de Lyon
-        Circle villeurbannePoint = new Circle(910, 150, 10, Color.RED); // Coordonnées approximatives pour Villeurbanne
+        // Créer des ImageView pour les points
+        ImageView lyonPoint = new ImageView(pointImage);
+        lyonPoint.setFitWidth(90); // Ajuster la taille de l'image
+        lyonPoint.setFitHeight(90);
+        lyonPoint.setTranslateX(810 - 10); // Positionner l'image au centre
+        lyonPoint.setTranslateY(320 - 10);
 
-        // Gestion des clics sur les points rouges
+        ImageView villeurbannePoint = new ImageView(pointImage);
+        villeurbannePoint.setFitWidth(90);
+        villeurbannePoint.setFitHeight(90);
+        villeurbannePoint.setTranslateX(900 - 10); // Positionner l'image au centre
+        villeurbannePoint.setTranslateY(100 - 10);
+
+        // Gestion des clics sur les points
         lyonPoint.setOnMouseClicked(event -> {
             SimulationParking simulationParking = new SimulationParking();
             simulationParking.start(primaryStage); // Lancer SimulationParking.java
