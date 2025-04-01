@@ -4,18 +4,16 @@ import java.time.LocalTime;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Random;
 import java.util.logging.Logger;
 
 public class NegociationManager {
 
     private static final Logger LOGGER = Logger.getLogger(NegociationManager.class.getName());
-    private static int parkingCounter = 0;
 
     /**
      * Gère la négociation entre un véhicule et les parkings.
      */
-    public static boolean negocier(Vehicule vehicule, Parking p1, Parking p2, double speedMultiplier) {
+    public static boolean negocier(Vehicule vehicule, Parking p1, Parking p2) {
         double prixInitialP1 = 10.0; // Tarif initial pour P1
         double prixInitialP2 = 7.0;  // Tarif initial pour P2
 
@@ -49,7 +47,7 @@ public class NegociationManager {
 
         // Négociation avec P1
         if (p1 != null && p1.isPlaceDisponible()) {
-            double prixFinalP1 = negocierPrix(vehicule, p1, prixInitialP1, speedMultiplier);
+            double prixFinalP1 = negocierPrix(vehicule, p1, prixInitialP1);
             if (prixFinalP1 != -1) {
                 LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se gare dans le parking " + p1.getNom() + " au prix de " + prixFinalP1 + "€.");
                 return true;
@@ -58,19 +56,21 @@ public class NegociationManager {
 
         // Négociation avec P2
         if (p2 != null && p2.isPlaceDisponible()) {
-            double prixFinalP2 = negocierPrix(vehicule, p2, prixInitialP2, speedMultiplier);
+            double prixFinalP2 = negocierPrix(vehicule, p2, prixInitialP2);
             if (prixFinalP2 != -1) {
                 LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " se gare dans le parking " + p2.getNom() + " au prix de " + prixFinalP2 + "€.");
                 return true;
             }
         }
 
-        LOGGER.info("❌ Le véhicule " + vehicule.getRegistration() + " ne trouve pas de place ou prix convenable et quitte.");
+        LOGGER.info("❌ Le véhicule " + vehicule.getRegistration() + " ne trouve pas de place et quitte.");
         return false; // Échec de la négociation
     }
 
-    // Ajuster la méthode negocierPrix pour inclure le multiplicateur de vitesse
-    private static double negocierPrix(Vehicule vehicule, Parking parking, double prixInitial, double speedMultiplier) {
+    /**
+     * Méthode pour négocier le prix entre un véhicule et un parking.
+     */
+    private static double negocierPrix(Vehicule vehicule, Parking parking, double prixInitial) {
         double prixPropose = vehicule.getPrixPropose();
         double prixParking = prixInitial;
         int tours = 0;
@@ -88,13 +88,6 @@ public class NegociationManager {
             prixParking = parking.reduirePrix(prixParking); // Réduction du parking (-5%)
             prixPropose = vehicule.augmenterPrixPropose(); // Augmentation du véhicule (+5%)
             tours++;
-
-            // Ajouter un délai ajusté par le multiplicateur de vitesse
-            try {
-                Thread.sleep((long) (500 / speedMultiplier)); // Délai ajusté par le multiplicateur de vitesse
-            } catch (InterruptedException e) {
-                LOGGER.warning("Erreur de synchronisation pendant la négociation du véhicule.");
-            }
         }
 
         return -1; // Échec de la négociation après MAX_TOURS
@@ -109,39 +102,14 @@ public class NegociationManager {
 
         LOGGER.info("🔍 Recherche d'un parking pour le véhicule " + vehicule.getRegistration());
 
-        // Alterner entre P1 et P2 en utilisant le compteur
-        if (p1 != null && p2 != null) {
-            if (parkingCounter % 2 == 0) {
-                if (p1.isPlaceDisponible()) {
-                    parkingCounter++;
-                    LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " choisit le parking " + p1.getNom());
-                    return p1;
-                } else if (p2.isPlaceDisponible()) {
-                    parkingCounter++;
-                    LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " choisit le parking " + p2.getNom());
-                    return p2;
-                }
-            } else {
-                if (p2.isPlaceDisponible()) {
-                    parkingCounter++;
-                    LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " choisit le parking " + p2.getNom());
-                    return p2;
-                } else if (p1.isPlaceDisponible()) {
-                    parkingCounter++;
-                    LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " choisit le parking " + p1.getNom());
-                    return p1;
-                }
-            }
-        } else if (p1 != null && p1.isPlaceDisponible()) {
-            LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " choisit le parking " + p1.getNom());
-            return p1;
-        } else if (p2 != null && p2.isPlaceDisponible()) {
-            LOGGER.info("🚗 Le véhicule " + vehicule.getRegistration() + " choisit le parking " + p2.getNom());
-            return p2;
-        }
+        // Essayer d'abord avec P1 puis avec P2
+        boolean resultP1 = negocier(vehicule, p1, null);
+        if (resultP1) return p1;
 
-        LOGGER.warning("❌ Aucun parking disponible pour le véhicule " + vehicule.getRegistration());
-        return null; // Aucun parking disponible
+        boolean resultP2 = negocier(vehicule, null, p2);
+        if (resultP2) return p2;
+
+        LOGGER.warning("❌ Aucun parking trouvé après négociation pour le véhicule " + vehicule.getRegistration());
+        return null; // Aucun parking trouvé
     }
-
 }
