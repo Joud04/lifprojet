@@ -9,7 +9,9 @@ import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -78,22 +80,12 @@ public class Main extends Application {
         scaleClick.setToY(0.9);
         scaleClick.setAutoReverse(true);
         scaleClick.setCycleCount(2);
+
         startImageView.setOnMousePressed(event -> scaleClick.playFromStart());
 
-        // Animation de transition fluide vers la nouvelle scène
+        // Animation de transition fluide vers la carte interactive
         startImageView.setOnMouseClicked(event -> {
-            // Floutage temporaire de l'arrière-plan
-            GaussianBlur blurEffect = new GaussianBlur(10);
-            mercedesImageView.setEffect(blurEffect);
-
-            // Glissement vers le haut
-            TranslateTransition slideUp = new TranslateTransition(Duration.millis(600), root);
-            slideUp.setToY(-800);
-            slideUp.setOnFinished(e -> {
-                SimulationParking simulationParking = new SimulationParking();
-                simulationParking.start(primaryStage);
-            });
-            slideUp.play();
+            showMap(primaryStage); // Afficher la carte interactive
         });
 
         // Ajouter les images au StackPane
@@ -107,6 +99,43 @@ public class Main extends Application {
         primaryStage.setTitle("Système de Parking");
         primaryStage.setScene(scene);
         primaryStage.show();
+    }
+
+    private void showMap(Stage primaryStage) {
+        Pane mapPane = new Pane();
+
+        // Charger l'image de la carte
+        Image mapImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/carte_lyon.png");
+        ImageView mapImageView = new ImageView(mapImage);
+
+        // Ajuster la taille de la carte à 1909x1021
+        mapImageView.setFitWidth(1909);
+        mapImageView.setFitHeight(1021);
+
+        // Ajouter l'image dans le panneau
+        mapPane.getChildren().add(mapImageView);
+
+        // Ajouter les points rouges interactifs (Cercle rouge)
+        Circle lyonPoint = new Circle(960, 520, 10, Color.RED); // Coordonnées approximatives pour le cœur de Lyon
+        Circle villeurbannePoint = new Circle(910, 150, 10, Color.RED); // Coordonnées approximatives pour Villeurbanne
+
+        // Gestion des clics sur les points rouges
+        lyonPoint.setOnMouseClicked(event -> {
+            SimulationParking simulationParking = new SimulationParking();
+            simulationParking.start(primaryStage); // Lancer SimulationParking.java
+        });
+
+        villeurbannePoint.setOnMouseClicked(event -> {
+            SimulationParking2 simulationParking2 = new SimulationParking2();
+            simulationParking2.start(primaryStage); // Lancer SimulationParking2.java
+        });
+
+        // Ajouter les points dans le panneau
+        mapPane.getChildren().addAll(lyonPoint, villeurbannePoint);
+
+        Scene mapScene = new Scene(mapPane, 1909, 1021);
+
+        primaryStage.setScene(mapScene);
     }
 
     public static void main(String[] args) {
