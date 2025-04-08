@@ -88,6 +88,10 @@ public class SimulationParking2 extends Application {
         cars = new ArrayList<>();
         parkings = new ArrayList<>();
 
+        // Ajouter le bouton "Retour"
+        Button returnButton = createReturnButton(primaryStage);
+        root.getChildren().add(returnButton);
+
         // Initialiser les parkings
         Parking p1 = new Parking("P1", PARKING_ROWS * PARKING_COLS, 100, 100, null, null, 1, 0.7);
         Parking p2 = new Parking("P2", PARKING_ROWS * PARKING_COLS, 800, 100, null, null, 1, 0.3);
@@ -204,8 +208,6 @@ public class SimulationParking2 extends Application {
     }
 
 
-
-
     public static void updateLineChart(Parking parking) {
         if (parking == null) return;
 
@@ -220,6 +222,7 @@ public class SimulationParking2 extends Application {
             seriesP2.getData().add(new XYChart.Data<>(formattedTime, tauxOccupation));
         }
     }
+
 
 
     /**
@@ -240,8 +243,8 @@ public class SimulationParking2 extends Application {
         accelerateButton.setOnAction(event -> {
             speedMultiplier *= 2; // Doubler la vitesse
 
-            if (speedMultiplier > 64) { // Limiter la vitesse maximale à x64
-                speedMultiplier = 64;
+            if (speedMultiplier > 128) { // Limiter la vitesse maximale à x32
+                speedMultiplier = 128;
             }
 
             speedLabel.setText("x" + String.format("%.1f", speedMultiplier)); // Mettre à jour l'affichage de la vitesse
@@ -284,7 +287,36 @@ public class SimulationParking2 extends Application {
         return slowDownButton;
     }
 
+    private Button createReturnButton(Stage primaryStage) {
+        // Charger l'image du bouton "Retour"
+        Image returnImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/return.png");
+        ImageView returnImageView = new ImageView(returnImage);
+        returnImageView.setFitWidth(100); // Largeur du bouton
+        returnImageView.setFitHeight(50); // Hauteur du bouton
 
+        // Créer le bouton avec l'image
+        Button returnButton = new Button("", returnImageView);
+        returnButton.setStyle("-fx-background-color: transparent;"); // Bouton transparent
+
+        // Positionner le bouton à gauche du bouton "Négociation"
+        returnButton.setLayoutX(WIDTH - 240); // Décalage horizontal (à gauche de "Négociation")
+        returnButton.setLayoutY(HEIGHT - 55); // Aligné verticalement avec "Négociation"
+
+        // Ajouter l'animation au survol
+        addHoverAnimation(returnButton);
+
+        // Définir l'action pour retourner à la carte interactive
+        returnButton.setOnAction(event -> {
+            try {
+                Main mainApp = new Main();
+                mainApp.showMap(primaryStage); // Appeler la méthode pour afficher la carte interactive
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+
+        return returnButton;
+    }
 
 
     private void addHoverAnimation(Button button) {
