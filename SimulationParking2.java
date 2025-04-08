@@ -11,6 +11,8 @@ import javafx.scene.control.Button;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -184,7 +186,7 @@ public class SimulationParking2 extends Application {
      */
     private LineChart<String, Number> createLineChart() {
         CategoryAxis xAxis = new CategoryAxis();
-        xAxis.setLabel("Temps (en secondes)");
+        xAxis.setLabel("Temps réel (HH:mm:ss)");
 
         NumberAxis yAxis = new NumberAxis();
         yAxis.setLabel("Taux d'occupation (%)");
@@ -208,23 +210,16 @@ public class SimulationParking2 extends Application {
         if (parking == null) return;
 
         double tauxOccupation = parking.getNbrPlacesOccupees() / (double) parking.getNbrPlaces() * 100;
-        String timestamp = String.valueOf(System.currentTimeMillis() / 1000); // Temps en secondes
+
+        // Formatage de l'heure actuelle
+        String formattedTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
 
         if ("P1".equals(parking.getNom())) {
-            if (seriesP1 != null) { // Vérification que seriesP1 est initialisée
-                seriesP1.getData().add(new XYChart.Data<>(timestamp, tauxOccupation));
-            } else {
-                System.err.println("Erreur : seriesP1 n'est pas initialisée !");
-            }
+            seriesP1.getData().add(new XYChart.Data<>(formattedTime, tauxOccupation));
         } else if ("P2".equals(parking.getNom())) {
-            if (seriesP2 != null) { // Vérification que seriesP2 est initialisée
-                seriesP2.getData().add(new XYChart.Data<>(timestamp, tauxOccupation));
-            } else {
-                System.err.println("Erreur : seriesP2 n'est pas initialisée !");
-            }
+            seriesP2.getData().add(new XYChart.Data<>(formattedTime, tauxOccupation));
         }
     }
-
 
 
     /**
