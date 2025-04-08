@@ -12,6 +12,8 @@ import javafx.scene.control.Button;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -31,8 +33,6 @@ import javafx.animation.ScaleTransition;
 import javafx.scene.effect.DropShadow;
 import javafx.util.Duration;
 import javafx.scene.paint.Color;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 
 
 public class SimulationParking extends Application {
@@ -90,9 +90,14 @@ public class SimulationParking extends Application {
 
         root.getChildren().add(speedLabel);
 
+
         // Positionner le label à côté des boutons
         speedLabel.setLayoutX(250); // Position légèrement à droite des boutons
         speedLabel.setLayoutY(HEIGHT - 40); // Aligné verticalement avec les boutons
+
+        // Ajouter le bouton "Retour"
+        Button returnButton = createReturnButton(primaryStage);
+        root.getChildren().add(returnButton);
 
         cars = new ArrayList<>();
         parkings = new ArrayList<>();
@@ -181,6 +186,9 @@ public class SimulationParking extends Application {
     /**
      * Crée un graphique en courbe représentant les taux d'occupation des parkings.
      */
+    /**
+     * Crée un graphique en courbe représentant les taux d'occupation des parkings.
+     */
     private LineChart<String, Number> createLineChart() {
         CategoryAxis xAxis = new CategoryAxis();
         xAxis.setLabel("Temps réel (HH:mm:ss)");
@@ -212,6 +220,8 @@ public class SimulationParking extends Application {
             seriesP2.getData().add(new XYChart.Data<>(formattedTime, tauxOccupation));
         }
     }
+
+
 
     /**
      * Crée le bouton "Accélérer".
@@ -275,7 +285,36 @@ public class SimulationParking extends Application {
         return slowDownButton;
     }
 
+    private Button createReturnButton(Stage primaryStage) {
+        // Charger l'image du bouton "Retour"
+        Image returnImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/return.png");
+        ImageView returnImageView = new ImageView(returnImage);
+        returnImageView.setFitWidth(100); // Largeur du bouton
+        returnImageView.setFitHeight(50); // Hauteur du bouton
 
+        // Créer le bouton avec l'image
+        Button returnButton = new Button("", returnImageView);
+        returnButton.setStyle("-fx-background-color: transparent;"); // Bouton transparent
+
+        // Positionner le bouton à gauche du bouton "Négociation"
+        returnButton.setLayoutX(WIDTH - 240); // Décalage horizontal (à gauche de "Négociation")
+        returnButton.setLayoutY(HEIGHT - 55); // Aligné verticalement avec "Négociation"
+
+        // Ajouter l'animation au survol
+        addHoverAnimation(returnButton);
+
+        // Définir l'action pour retourner à la carte interactive
+        returnButton.setOnAction(event -> {
+            try {
+                Main mainApp = new Main();
+                mainApp.showMap(primaryStage); // Appeler la méthode pour afficher la carte interactive
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+
+        return returnButton;
+    }
 
 
     private void addHoverAnimation(Button button) {
@@ -302,8 +341,6 @@ public class SimulationParking extends Application {
             scaleNormal.playFromStart();
         });
     }
-
-
 
     private synchronized void drawParkingLayout() {
         GraphicsContext gc = canvas.getGraphicsContext2D();
