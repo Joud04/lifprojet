@@ -1,17 +1,14 @@
 package sa4.gestion_parkings;
 
-import javafx.animation.*;
+import javafx.animation.FadeTransition;
 import javafx.application.Application;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.effect.DropShadow;
-import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.Pane;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -19,9 +16,12 @@ public class Main extends Application {
     private StackPane root;
     private ImageView startImageView;
     private ImageView mercedesImageView;
+    private Stage primaryStage;
 
     @Override
     public void start(Stage primaryStage) {
+        this.primaryStage = primaryStage;
+
         root = new StackPane();
 
         // Charger l'image de fond
@@ -42,56 +42,23 @@ public class Main extends Application {
         StackPane.setMargin(startImageView, new javafx.geometry.Insets(0, 0, 30, 0));
 
         // Effet d'ombre initial
-        DropShadow shadow = new DropShadow(20, Color.BLACK);
+        DropShadow shadow = new DropShadow(20, javafx.scene.paint.Color.BLACK);
         startImageView.setEffect(shadow);
 
         // Animation de pulsation douce
-        ScaleTransition pulse = new ScaleTransition(Duration.seconds(1), startImageView);
+        javafx.animation.ScaleTransition pulse = new javafx.animation.ScaleTransition(Duration.seconds(1), startImageView);
         pulse.setFromX(1.0);
         pulse.setFromY(1.0);
         pulse.setToX(1.05);
         pulse.setToY(1.05);
         pulse.setAutoReverse(true);
-        pulse.setCycleCount(Animation.INDEFINITE);
+        pulse.setCycleCount(javafx.animation.Animation.INDEFINITE);
         pulse.play();
-
-        // Effet d'agrandissement au survol
-        ScaleTransition scaleHover = new ScaleTransition(Duration.millis(200), startImageView);
-        scaleHover.setToX(1.15);
-        scaleHover.setToY(1.15);
-
-        ScaleTransition scaleNormal = new ScaleTransition(Duration.millis(200), startImageView);
-        scaleNormal.setToX(1.0);
-        scaleNormal.setToY(1.0);
-
-        startImageView.setOnMouseEntered(event -> {
-            startImageView.setEffect(new DropShadow(30, Color.DEEPSKYBLUE));
-            scaleHover.playFromStart();
-        });
-
-        startImageView.setOnMouseExited(event -> {
-            startImageView.setEffect(shadow);
-            scaleNormal.playFromStart();
-        });
-
-        // Effet de rebond au clic
-        ScaleTransition scaleClick = new ScaleTransition(Duration.millis(150), startImageView);
-        scaleClick.setToX(0.9);
-        scaleClick.setToY(0.9);
-        scaleClick.setAutoReverse(true);
-        scaleClick.setCycleCount(2);
-
-        startImageView.setOnMousePressed(event -> scaleClick.playFromStart());
-
-        // Animation de transition fluide vers la carte interactive
-        startImageView.setOnMouseClicked(event -> {
-            showMap(primaryStage); // Afficher la carte interactive
-        });
 
         // Ajouter les images au StackPane
         root.getChildren().addAll(mercedesImageView, startImageView);
 
-        // Créer la scène
+        // Créer la scène principale
         Scene scene = new Scene(root, 1909, 1021);
         mercedesImageView.fitWidthProperty().bind(scene.widthProperty());
         mercedesImageView.fitHeightProperty().bind(scene.heightProperty());
@@ -99,53 +66,73 @@ public class Main extends Application {
         primaryStage.setTitle("Système de Parking");
         primaryStage.setScene(scene);
         primaryStage.show();
-    }
 
-    private void showMap(Stage primaryStage) {
-        Pane mapPane = new Pane();
+        // Transition de fondu vers la carte
+        startImageView.setOnMouseClicked(event -> {
+            FadeTransition fadeOut = new FadeTransition(Duration.millis(500), root);
+            fadeOut.setFromValue(1.0);
+            fadeOut.setToValue(0.0);
+            fadeOut.setOnFinished(e -> {
+                // Charger la carte interactive
+                Pane mapPane = new Pane();
+                Image mapImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/carte_lyon.png");
+                ImageView mapImageView = new ImageView(mapImage);
+                mapImageView.setFitWidth(1909);
+                mapImageView.setFitHeight(1021);
+                mapPane.getChildren().add(mapImageView);
 
-        // Charger l'image de la carte
-        Image mapImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/carte_lyon.png");
-        ImageView mapImageView = new ImageView(mapImage);
+                // Charger l'image des points
+                Image pointImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/loca1.png");
 
-        // Ajuster la taille de la carte à 1909x1021
-        mapImageView.setFitWidth(1909);
-        mapImageView.setFitHeight(1021);
+                // Créer des ImageView pour les points
+                ImageView lyonPoint = new ImageView(pointImage);
+                lyonPoint.setFitWidth(90);
+                lyonPoint.setFitHeight(90);
+                lyonPoint.setTranslateX(810 - 10); // Ajuster la position pour centrer
+                lyonPoint.setTranslateY(320 - 10);
 
-        // Ajouter l'image dans le panneau
-        mapPane.getChildren().add(mapImageView);
-        Image pointImage = new Image("file:/home/jatallah/lifprojet/src/main/resources/data/loca1.png");
+                ImageView villeurbannePoint = new ImageView(pointImage);
+                villeurbannePoint.setFitWidth(90);
+                villeurbannePoint.setFitHeight(90);
+                villeurbannePoint.setTranslateX(900 - 10); // Ajuster la position pour centrer
+                villeurbannePoint.setTranslateY(100 - 10);
 
-        // Créer des ImageView pour les points
-        ImageView lyonPoint = new ImageView(pointImage);
-        lyonPoint.setFitWidth(90); // Ajuster la taille de l'image
-        lyonPoint.setFitHeight(90);
-        lyonPoint.setTranslateX(810 - 10); // Positionner l'image au centre
-        lyonPoint.setTranslateY(320 - 10);
+                // Ajouter les points dans le panneau
+                mapPane.getChildren().addAll(lyonPoint, villeurbannePoint);
 
-        ImageView villeurbannePoint = new ImageView(pointImage);
-        villeurbannePoint.setFitWidth(90);
-        villeurbannePoint.setFitHeight(90);
-        villeurbannePoint.setTranslateX(900 - 10); // Positionner l'image au centre
-        villeurbannePoint.setTranslateY(100 - 10);
+                // Gestion des clics sur les points
+                lyonPoint.setOnMouseClicked(event1 -> {
+                    FadeTransition fadeOutMap = new FadeTransition(Duration.millis(500), mapPane);
+                    fadeOutMap.setFromValue(1.0);
+                    fadeOutMap.setToValue(0.0);
+                    fadeOutMap.setOnFinished(e2 -> {
+                        SimulationParking simulationParking = new SimulationParking();
+                        simulationParking.start(primaryStage); // Lancer SimulationParking.java
+                    });
+                    fadeOutMap.play();
+                });
 
-        // Gestion des clics sur les points
-        lyonPoint.setOnMouseClicked(event -> {
-            SimulationParking simulationParking = new SimulationParking();
-            simulationParking.start(primaryStage); // Lancer SimulationParking.java
+                villeurbannePoint.setOnMouseClicked(event1 -> {
+                    FadeTransition fadeOutMap = new FadeTransition(Duration.millis(500), mapPane);
+                    fadeOutMap.setFromValue(1.0);
+                    fadeOutMap.setToValue(0.0);
+                    fadeOutMap.setOnFinished(e2 -> {
+                        SimulationParking2 simulationParking2 = new SimulationParking2();
+                        simulationParking2.start(primaryStage); // Lancer SimulationParking2.java
+                    });
+                    fadeOutMap.play();
+                });
+
+                Scene sceneMap = primaryStage.getScene();
+                sceneMap.setRoot(mapPane);
+
+                FadeTransition fadeInMap = new FadeTransition(Duration.millis(500), mapPane);
+                fadeInMap.setFromValue(0.0);
+                fadeInMap.setToValue(1.0);
+                fadeInMap.play();
+            });
+            fadeOut.play();
         });
-
-        villeurbannePoint.setOnMouseClicked(event -> {
-            SimulationParking2 simulationParking2 = new SimulationParking2();
-            simulationParking2.start(primaryStage); // Lancer SimulationParking2.java
-        });
-
-        // Ajouter les points dans le panneau
-        mapPane.getChildren().addAll(lyonPoint, villeurbannePoint);
-
-        Scene mapScene = new Scene(mapPane, 1909, 1021);
-
-        primaryStage.setScene(mapScene);
     }
 
     public static void main(String[] args) {
