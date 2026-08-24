@@ -21,6 +21,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import sa4.gestion_parkings.core.ChargeurVehicules;
 import sa4.gestion_parkings.core.Facture;
 import sa4.gestion_parkings.core.Parking;
@@ -72,6 +73,17 @@ public class SimulationView {
     private final javafx.scene.control.ListView<String> journal = new javafx.scene.control.ListView<>();
     private final XYChart.Series<String, Number> serieOccupation = new XYChart.Series<>();
 
+    // Gamification : caisse animée, paliers, succès, surge pricing
+    private final javafx.beans.property.SimpleDoubleProperty caisseAffichee =
+            new javafx.beans.property.SimpleDoubleProperty(0);
+    private final Label palier = new Label();
+    private final Label listeSucces = new Label("Aucun succès débloqué");
+    private final java.util.Set<String> succesDebloques = ConcurrentHashMap.newKeySet();
+    private final java.util.concurrent.atomic.AtomicInteger arriveesSansRefus =
+            new java.util.concurrent.atomic.AtomicInteger();
+    private HBox hud;
+    private volatile boolean surgeActif;
+
     // Détail du véhicule sélectionné
     private final Label detailPlaque = new Label("Cliquez sur une voiture garée");
     private final Label detailArrivee = new Label();
@@ -122,7 +134,7 @@ public class SimulationView {
 
         statut.getStyleClass().add("etiquette-statut");
         statut.setMaxWidth(Double.MAX_VALUE);
-        racine.setBottom(statut);
+        racine.setBottom(new VBox(construireSuperPouvoirs(), statut));
 
         Scene scene = stage.getScene();
         if (scene == null) {
@@ -178,14 +190,133 @@ public class SimulationView {
         StackPane jauge = new StackPane(fondSaturation, barreSaturation);
         StackPane.setAlignment(barreSaturation, Pos.CENTER_LEFT);
 
-        HBox hud = new HBox(12,
-                carteKpi(occupation, "TAUX D'OCCUPATION", jauge),
-                carteKpi(revenus, "REVENUS CUMULÉS", null),
+        // Jauge « combo » arcade avec paliers de saturation
+        palier.getStyleClass().add("kpi-libelle");
+        VBox jaugeEtPalier = new VBox(3, jauge, palier);
+
+        // Caisse animée : le montant affiché s'incrémente en douceur
+        caisseAffichee.addListener((obs, avant, apres) ->
+                revenus.setText(String.format(Locale.FRANCE, "%.2f €", apres.doubleValue())));
+
+        hud = new HBox(12,
+                carteKpi(occupation, "TAUX D'OCCUPATION", jaugeEtPalier),
+                carteKpi(revenus, "CAISSE (€)", null),
                 carteKpi(kpiRefus, "REFUS D'ENTRÉE", null),
                 carteKpi(kpiActifs, "VÉHICULES ACTIFS", null));
         hud.setPadding(new Insets(12, 20, 4, 20));
         hud.setAlignment(Pos.CENTER_LEFT);
         return hud;
+    }
+
+    /** Barre d'actions spéciales avec temps de recharge visuel. */
+    private HBox construireSuperPouvoirs() {
+        HBox barre = new HBox(10,
+                pouvoir("⚡ Rush Hour", 15, this::rushHour),
+                pouvoir("👑 Arrivée Super-VIP", 10, this::arriveeSuperVip),
+                pouvoir("🚨 Évacuation Express", 20,
+                        () -> new Thread(this::viderParking, "evacuation").start()),
+                pouvoir("📈 Surge Pricing x2", 30, this::surgePricing),
+                pouvoir("🧹 Nettoyage & Maintenance", 25, this::nettoyageMaintenance));
+        barre.setPadding(new Insets(8, 20, 8, 20));
+        barre.setAlignment(Pos.CENTER);
+        return barre;
+    }
+
+    private Button pouvoir(String libelle, int cooldownSecondes, Runnable action) {
+        Button bouton = new Button(libelle);
+        bouton.getStyleClass().add("superpouvoir");
+        bouton.setOnAction(e -> {
+            action.run();
+            bouton.setDisable(true);
+            javafx.animation.Timeline decompte = new javafx.animation.Timeline();
+            for (int s = 1; s <= cooldownSecondes; s++) {
+                int restant = cooldownSecondes - s;
+                decompte.getKeyFrames().add(new javafx.animation.KeyFrame(
+                        Duration.seconds(s), ev -> bouton.setText(
+                                restant > 0 ? libelle + " (" + restant + "s)" : libelle)));
+            }
+            decompte.setOnFinished(ev -> bouton.setDisable(false));
+            decompte.play();
+            bouton.setText(libelle + " (" + cooldownSecondes + "s)");
+        });
+        return bouton;
+    }
+
+    // ------------------------------------------------------------------
+    // Super-pouvoirs
+    // ------------------------------------------------------------------
+
+    /** Vague de 5 à 10 arrivées enchaînées. */
+    private void rushHour() {
+        int vague = 5 + alea.nextInt(6);
+        annoncer("⚡ Rush Hour : vague de " + vague + " véhicules !");
+        new Thread(() -> {
+            for (int i = 0; i < vague; i++) {
+                traiterArrivee(vehiculeAleatoire());
+                if (!attendre(500)) {
+                    return;
+                }
+            }
+        }, "rush-hour").start();
+    }
+
+    /** Limousine dorée avec négociation à fort enjeu. */
+    private void arriveeSuperVip() {
+        String plaque = "LIMO" + String.format("%03d", alea.nextInt(1000)) + lettre() + lettre();
+        Vehicule limousine = new Vehicule(plaque, false, 25 + alea.nextDouble() * 15, TypePlace.VIP);
+        annoncer("👑 Arrivée Super-VIP : " + plaque + " (offre "
+                + String.format(Locale.FRANCE, "%.2f", limousine.getPrixPropose()) + " €) !");
+        new Thread(() -> traiterArrivee(limousine), "super-vip").start();
+    }
+
+    /** Tarifs doublés pendant 20 secondes, alerte dorée sur le HUD. */
+    private void surgePricing() {
+        if (surgeActif) {
+            return;
+        }
+        surgeActif = true;
+        parking.getTarification().setMultiplicateurExceptionnel(2.0);
+        hud.getStyleClass().add("hud-surge");
+        annoncer("📈 SURGE PRICING x2 actif pendant 20 secondes !");
+        plan.texteFlottantCentre("📈 SURGE x2 !", javafx.scene.paint.Color.web("#FFD700"));
+
+        javafx.animation.PauseTransition fin = new javafx.animation.PauseTransition(Duration.seconds(20));
+        fin.setOnFinished(e -> {
+            parking.getTarification().setMultiplicateurExceptionnel(1.0);
+            hud.getStyleClass().remove("hud-surge");
+            surgeActif = false;
+            annoncer("📉 Fin du surge pricing : tarifs normaux rétablis.");
+        });
+        fin.play();
+    }
+
+    /** Balayage laser puis remise à zéro instantanée du parking (encaissement). */
+    private void nettoyageMaintenance() {
+        annoncer("🧹 Maintenance : balayage laser en cours…");
+        new Thread(() -> {
+            List<String> aSortir = new ArrayList<>(garees);
+            garees.removeAll(aSortir);
+            double total = 0;
+            for (String plaque : aSortir) {
+                total += parking.sortir(plaque, LocalDateTime.now())
+                        .map(Facture::montant).orElse(0.0);
+            }
+            double encaissement = total;
+            Platform.runLater(() -> plan.balayageLaser(() -> {
+                plan.viderInstantane();
+                effacerSelection();
+                if (encaissement > 0) {
+                    plan.texteFlottantCentre(String.format(Locale.FRANCE,
+                            "+%.2f € [MAINTENANCE]", encaissement),
+                            javafx.scene.paint.Color.web("#39FF88"));
+                }
+                annoncer("🧹 Maintenance terminée : " + aSortir.size()
+                        + " véhicules évacués, +"
+                        + String.format(Locale.FRANCE, "%.2f", encaissement) + " € encaissés.");
+                verifierSucces();
+                rafraichirCompteurs();
+            }));
+        }, "maintenance").start();
     }
 
     private VBox carteKpi(Label valeur, String libelle, javafx.scene.Node extra) {
@@ -277,11 +408,15 @@ public class SimulationView {
         journal.setFocusTraversable(false);
         journal.setPlaceholder(new Label("Aucun événement pour l'instant"));
 
+        listeSucces.getStyleClass().add("compteur-capacite");
+        listeSucces.setWrapText(true);
+
         VBox panneau = new VBox(10,
                 titreSection("SIMULATION"), demarrer, etiquetteVitesse, vitesse,
                 titreSection("ACTIONS"), entree, liberer, vider, statistiques,
                 titreSection("RECHERCHE VÉHICULE"), recherche, chercher,
                 titreSection("VÉHICULE SÉLECTIONNÉ"), inspecteur,
+                titreSection("SUCCÈS"), listeSucces,
                 titreSection("JOURNAL D'ACTIVITÉ"), journal);
         panneau.getStyleClass().add("panneau-controle");
         panneau.setPrefWidth(290);
@@ -377,11 +512,21 @@ public class SimulationView {
                             + String.format(Locale.FRANCE, "%.2f", ticket.tarifHoraire()) + " €/h");
                     rafraichirCompteurs();
                 });
+                arriveesSansRefus.incrementAndGet();
+                if (vehicule.getBesoinPlace() == TypePlace.VIP) {
+                    debloquerSucces("Premier VIP garé");
+                }
+                verifierSucces();
                 rafraichirCompteurs();
             } else if (resultat.statut() == ResultatEntree.Statut.DEJA_STATIONNE) {
                 annoncer("⚠ " + vehicule.getImmatriculation() + " est déjà stationné.");
             } else {
+                arriveesSansRefus.set(0);
                 plan.animerRefus(vehicule);
+                plan.texteFlottantEntree(
+                        resultat.statut() == ResultatEntree.Statut.PARKING_PLEIN
+                                ? "COMPLET !" : "NÉGOCIATION ÉCHOUÉE !",
+                        javafx.scene.paint.Color.web("#EF4444"));
                 annoncer("❌ " + vehicule.getImmatriculation() + " refusé : "
                         + (resultat.statut() == ResultatEntree.Statut.PARKING_PLEIN
                         ? "parking complet" : "négociation échouée"));
@@ -406,9 +551,17 @@ public class SimulationView {
             if (plaque.equals(plaqueSelectionnee)) {
                 effacerSelection();
             }
+            boolean vip = registre.get(plaque) != null
+                    && registre.get(plaque).getBesoinPlace() == TypePlace.VIP;
             plan.animerDepart(plaque, () -> {
-                facture.ifPresent(f -> annoncer("🏁 " + plaque + " a quitté le parking ; facture : "
-                        + String.format(Locale.FRANCE, "%.2f", f.montant()) + " €"));
+                facture.ifPresent(f -> {
+                    plan.texteFlottantSortie(String.format(Locale.FRANCE, "+%.2f €%s",
+                                    f.montant(), vip ? " [VIP !]" : ""),
+                            javafx.scene.paint.Color.web(vip ? "#FFD700" : "#39FF88"));
+                    annoncer("🏁 " + plaque + " a quitté le parking ; facture : "
+                            + String.format(Locale.FRANCE, "%.2f", f.montant()) + " €");
+                });
+                verifierSucces();
                 rafraichirCompteurs();
             });
             rafraichirCompteurs();
@@ -541,12 +694,49 @@ public class SimulationView {
         });
     }
 
+    /** Succès rétribués par palier ; appelé après chaque événement marquant. */
+    private void verifierSucces() {
+        if (parking.getRevenusTotaux() >= 1000) {
+            debloquerSucces("1 000 € encaissés");
+        }
+        if (arriveesSansRefus.get() >= 10) {
+            debloquerSucces("Zéro refus sur 10 véhicules");
+        }
+    }
+
+    private void debloquerSucces(String nom) {
+        if (!succesDebloques.add(nom)) {
+            return;
+        }
+        Platform.runLater(() -> {
+            listeSucces.setText(String.join("\n",
+                    succesDebloques.stream().map(s -> "🏆 " + s).toList()));
+            plan.texteFlottantCentre("🏆 " + nom, javafx.scene.paint.Color.web("#FFD700"));
+        });
+        annoncer("🏆 Succès débloqué : " + nom + " !");
+    }
+
+    /** Anime l'incrément de la caisse jusqu'au montant cible. */
+    private void animerCaisse(double cible) {
+        javafx.animation.Timeline montee = new javafx.animation.Timeline(
+                new javafx.animation.KeyFrame(Duration.millis(500),
+                        new javafx.animation.KeyValue(caisseAffichee, cible,
+                                javafx.animation.Interpolator.EASE_OUT)));
+        montee.play();
+    }
+
     private void rafraichirCompteurs() {
         Runnable maj = () -> {
             double taux = parking.getTauxOccupation();
             occupation.setText(Math.round(taux * 100) + " %  ·  "
                     + parking.getNbrPlacesLibres() + " libres");
-            revenus.setText(String.format(Locale.FRANCE, "%.2f €", parking.getRevenusTotaux()));
+            animerCaisse(parking.getRevenusTotaux());
+            palier.setText(taux >= 1.0 ? "🔥 100 % PLEIN !"
+                    : taux >= 0.75 ? "⚠ 75 % SURCHAUFFE"
+                    : taux >= 0.5 ? "PALIER 50 %"
+                    : taux >= 0.25 ? "PALIER 25 %" : "");
+            palier.setStyle("-fx-text-fill: " + (taux >= 0.75 ? "#EF4444"
+                    : taux >= 0.5 ? "#F59E0B" : "#10B981") + "; -fx-font-weight: bold;");
             kpiRefus.setText(String.valueOf(parking.getTotalRefus()));
             kpiActifs.setText(String.valueOf(plan.nombreDeVoituresVisibles()));
 

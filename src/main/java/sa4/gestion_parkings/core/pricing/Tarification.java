@@ -30,6 +30,8 @@ public class Tarification {
 
     private final double tarifHoraireBase;
     private final Clock horloge;
+    /** Multiplicateur événementiel (ex. « surge pricing » x2), 1.0 par défaut. */
+    private volatile double multiplicateurExceptionnel = 1.0;
 
     public Tarification(double tarifHoraireBase) {
         this(tarifHoraireBase, Clock.systemDefaultZone());
@@ -75,7 +77,22 @@ public class Tarification {
             tarif *= MAJORATION_SATURATION;
         }
 
-        return tarif;
+        return tarif * multiplicateurExceptionnel;
+    }
+
+    /**
+     * Active un multiplicateur tarifaire événementiel (ex. heure de pointe x2).
+     * Appliqué aux entrées suivantes jusqu'à réinitialisation à 1.0.
+     */
+    public void setMultiplicateurExceptionnel(double multiplicateur) {
+        if (multiplicateur <= 0) {
+            throw new IllegalArgumentException("Le multiplicateur doit être strictement positif");
+        }
+        this.multiplicateurExceptionnel = multiplicateur;
+    }
+
+    public double getMultiplicateurExceptionnel() {
+        return multiplicateurExceptionnel;
     }
 
     /**

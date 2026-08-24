@@ -67,6 +67,25 @@ class TarificationTest {
     }
 
     @Test
+    void leSurgePricingDoubleLeTarifPuisSeReinitialise() {
+        Tarification tarification = new Tarification(10.0, SEMAINE_JOUR);
+        tarification.setMultiplicateurExceptionnel(2.0);
+        assertEquals(20.0, tarification.tarifEntree(NON_ABONNE, 0.0), 1e-9);
+
+        tarification.setMultiplicateurExceptionnel(1.0);
+        assertEquals(10.0, tarification.tarifEntree(NON_ABONNE, 0.0), 1e-9);
+    }
+
+    @Test
+    void unMultiplicateurNulOuNegatifEstRefuse() {
+        Tarification tarification = new Tarification(10.0, SEMAINE_JOUR);
+        assertThrows(IllegalArgumentException.class,
+                () -> tarification.setMultiplicateurExceptionnel(0.0));
+        assertThrows(IllegalArgumentException.class,
+                () -> tarification.setMultiplicateurExceptionnel(-2.0));
+    }
+
+    @Test
     void unTarifDeBaseNegatifEstRefuse() {
         assertThrows(IllegalArgumentException.class, () -> new Tarification(-1.0));
     }

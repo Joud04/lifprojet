@@ -316,6 +316,33 @@
     -fx-stroke: -couleur-accent;
 }
 
+/* ---------------- Super-pouvoirs & effets de jeu ---------------- */
+
+.superpouvoir {
+    -fx-background-color: rgba(59, 130, 246, 0.12);
+    -fx-text-fill: #BFDBFE;
+    -fx-font-weight: bold;
+    -fx-border-color: rgba(59, 130, 246, 0.5);
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-padding: 8 18 8 18;
+}
+
+.superpouvoir:hover {
+    -fx-background-color: rgba(59, 130, 246, 0.28);
+    -fx-border-color: #60A5FA;
+    -fx-effect: dropshadow(gaussian, rgba(96, 165, 250, 0.5), 14, 0.2, 0, 0);
+}
+
+.superpouvoir:disabled {
+    -fx-opacity: 0.45;
+}
+
+.hud-surge .kpi-carte {
+    -fx-border-color: #FFD700;
+    -fx-effect: dropshadow(gaussian, rgba(255, 215, 0, 0.45), 16, 0.2, 0, 0);
+}
+
 /* ---------------- Défilement générique ---------------- */
 
 .scroll-pane {
