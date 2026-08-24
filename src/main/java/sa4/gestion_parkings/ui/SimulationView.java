@@ -10,12 +10,14 @@ import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -23,6 +25,7 @@ import sa4.gestion_parkings.core.ChargeurVehicules;
 import sa4.gestion_parkings.core.Facture;
 import sa4.gestion_parkings.core.Parking;
 import sa4.gestion_parkings.core.ResultatEntree;
+import sa4.gestion_parkings.core.Ticket;
 import sa4.gestion_parkings.core.TypePlace;
 import sa4.gestion_parkings.core.Vehicule;
 import sa4.gestion_parkings.core.negotiation.StrategieNegociation;
@@ -36,54 +39,60 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Tableau de bord temps réel d'une ville : deux parkings visualisés en grilles,
- * compteurs de capacité, contrôles de simulation (arrivées, départs, vitesse),
- * recherche par plaque et statistiques d'occupation.
+ * Supervision animée d'un parking : plan 2D avec voitures en mouvement
+ * ({@link ParkingAnimationPane}), contrôles de simulation, sélection d'un
+ * véhicule au clic, recherche par plaque et statistiques d'occupation.
  *
- * <p>Les fils de simulation (arrivées et départs) ne touchent jamais la scène :
- * ils mutent uniquement le modèle thread-safe {@link Parking} puis demandent un
- * rafraîchissement via {@link Platform#runLater(Runnable)}.</p>
+ * <p>Règle de concurrence : les fils de simulation ne touchent que le modèle
+ * thread-safe {@link Parking} ; toute modification visuelle (sprites,
+ * compteurs, graphe) passe par {@link Platform#runLater(Runnable)}.</p>
  */
 public class SimulationView {
 
     private static final DateTimeFormatter FORMAT_HEURE = DateTimeFormatter.ofPattern("HH:mm:ss");
-    private static final long DELAI_ARRIVEE_MS = 1500;
-    private static final long DELAI_DEPART_MS = 4000;
+    private static final long DELAI_ARRIVEE_MS = 2600;
+    private static final long DELAI_DEPART_MS = 6000;
 
     private final String nomVille;
-    private final Parking parking1;
-    private final Parking parking2;
-    private final List<Parking> parkings;
+    private final Parking parking;
+    private final ParkingAnimationPane plan;
 
-    private final GrilleParking grille1;
-    private final GrilleParking grille2;
-    private final Label statut = new Label("Simulation prête. Cliquez sur Démarrer.");
+    private final Label statut = new Label("Simulation prête : utilisez les contrôles à droite.");
+    private final Label occupation = new Label();
     private final Label revenus = new Label();
+    private final XYChart.Series<String, Number> serieOccupation = new XYChart.Series<>();
 
-    private final XYChart.Series<String, Number> serieP1 = new XYChart.Series<>();
-    private final XYChart.Series<String, Number> serieP2 = new XYChart.Series<>();
+    // Détail du véhicule sélectionné
+    private final Label detailPlaque = new Label("Cliquez sur une voiture garée");
+    private final Label detailArrivee = new Label();
+    private final Label detailAbonne = new Label();
+    private final Label detailCout = new Label();
+    private final Button boutonSortirSelection = new Button("Faire sortir cette voiture");
+    private String plaqueSelectionnee;
 
-    private final List<String> plaquesStationnees = new CopyOnWriteArrayList<>();
+    /** Registre des véhicules connus, partagé entre fils de simulation et UI. */
+    private final ConcurrentHashMap<String, Vehicule> registre = new ConcurrentHashMap<>();
+    /** Plaques dont l'animation d'arrivée est terminée (mutée sur le fil FX). */
+    private final CopyOnWriteArrayList<String> garees = new CopyOnWriteArrayList<>();
+
     private final AtomicBoolean simulationActive = new AtomicBoolean(false);
     private volatile double multiplicateurVitesse = 1.0;
     private final Random alea = new Random();
     private Thread filArrivees;
     private Thread filDeparts;
 
-    public SimulationView(String nomVille, StrategieNegociation strategieP1,
-                          StrategieNegociation strategieP2) {
+    public SimulationView(String nomVille, StrategieNegociation strategie) {
         this.nomVille = nomVille;
-        this.parking1 = Parking.creerParDefaut("P1 — Centre", 5, 8, strategieP1, new Tarification(10.0));
-        this.parking2 = Parking.creerParDefaut("P2 — Périphérie", 5, 8, strategieP2, new Tarification(7.0));
-        this.parkings = List.of(parking1, parking2);
-        this.grille1 = new GrilleParking(parking1);
-        this.grille2 = new GrilleParking(parking2);
-        serieP1.setName(parking1.getNom());
-        serieP2.setName(parking2.getNom());
+        this.parking = Parking.creerParDefaut("Parking " + nomVille, 4, 6,
+                strategie, new Tarification(10.0));
+        this.plan = new ParkingAnimationPane(parking);
+        this.plan.setOnVoitureCliquee(this::selectionnerVoiture);
+        serieOccupation.setName(parking.getNom());
     }
 
     /** Installe le tableau de bord dans la fenêtre donnée. */
@@ -91,10 +100,13 @@ public class SimulationView {
         BorderPane racine = new BorderPane();
         racine.setTop(construireEntete(retourCarte));
 
-        HBox centre = new HBox(20, grille1, grille2);
-        centre.setPadding(new Insets(20));
-        centre.setAlignment(Pos.TOP_CENTER);
-        racine.setCenter(centre);
+        StackPane centre = new StackPane(plan);
+        centre.setPadding(new Insets(10));
+        ScrollPane defilement = new ScrollPane(centre);
+        defilement.setFitToWidth(true);
+        defilement.setFitToHeight(true);
+        defilement.setStyle("-fx-background-color: transparent;");
+        racine.setCenter(defilement);
 
         racine.setRight(construirePanneauControle());
 
@@ -109,19 +121,27 @@ public class SimulationView {
         } else {
             scene.setRoot(racine);
         }
-        scene.getStylesheets().add(feuilleDeStyle());
+        if (!scene.getStylesheets().contains(feuilleDeStyle())) {
+            scene.getStylesheets().add(feuilleDeStyle());
+        }
         stage.setTitle("Parkings intelligents — " + nomVille);
         stage.setOnCloseRequest(e -> arreterSimulation());
+        rafraichirCompteurs();
     }
 
     static String feuilleDeStyle() {
         return SimulationView.class.getResource("/styles/theme.css").toExternalForm();
     }
 
+    // ------------------------------------------------------------------
+    // Construction de l'interface
+    // ------------------------------------------------------------------
+
     private HBox construireEntete(Runnable retourCarte) {
-        Label titre = new Label(nomVille + " · Supervision des parkings");
+        Label titre = new Label(nomVille + " · Plan du parking en direct");
         titre.getStyleClass().add("titre-entete");
 
+        occupation.getStyleClass().add("compteur-capacite");
         revenus.getStyleClass().add("compteur-capacite");
 
         Button retour = new Button("← Carte");
@@ -132,36 +152,56 @@ public class SimulationView {
 
         Region ressort = new Region();
         HBox.setHgrow(ressort, Priority.ALWAYS);
-        HBox entete = new HBox(16, retour, titre, ressort, revenus);
+        HBox entete = new HBox(16, retour, titre, ressort, occupation, revenus);
         entete.setAlignment(Pos.CENTER_LEFT);
         entete.getStyleClass().add("barre-entete");
         return entete;
     }
 
     private VBox construirePanneauControle() {
-        Button demarrer = new Button("▶ Démarrer la simulation");
+        Button demarrer = new Button("▶ Démarrer le trafic");
         demarrer.getStyleClass().add("bouton-principal");
         demarrer.setMaxWidth(Double.MAX_VALUE);
         demarrer.setOnAction(e -> {
             if (simulationActive.get()) {
                 arreterSimulation();
-                demarrer.setText("▶ Démarrer la simulation");
+                demarrer.setText("▶ Démarrer le trafic");
             } else {
                 demarrerSimulation();
-                demarrer.setText("⏸ Mettre en pause");
+                demarrer.setText("⏸ Suspendre le trafic");
             }
         });
 
-        Button arriveeManuelle = new Button("+ Arrivée d'un véhicule");
-        arriveeManuelle.setMaxWidth(Double.MAX_VALUE);
-        arriveeManuelle.setOnAction(e -> new Thread(() -> traiterArrivee(vehiculeAleatoire()),
+        Label etiquetteVitesse = new Label("Vitesse : x1,0");
+        etiquetteVitesse.getStyleClass().add("titre-section");
+        Slider vitesse = new Slider(0.5, 4, 1);
+        vitesse.setMajorTickUnit(0.5);
+        vitesse.setBlockIncrement(0.5);
+        vitesse.setSnapToTicks(true);
+        vitesse.valueProperty().addListener((obs, avant, apres) -> {
+            multiplicateurVitesse = apres.doubleValue();
+            etiquetteVitesse.setText(String.format(Locale.FRANCE, "Vitesse : x%.1f", apres.doubleValue()));
+            plan.setVitesse(apres.doubleValue());
+        });
+
+        Button entree = new Button("🚗 Faire entrer un véhicule");
+        entree.setMaxWidth(Double.MAX_VALUE);
+        entree.setOnAction(e -> new Thread(() -> traiterArrivee(vehiculeAleatoire()),
                 "arrivee-manuelle").start());
 
-        Button departManuel = new Button("− Départ d'un véhicule");
-        departManuel.getStyleClass().add("bouton-danger");
-        departManuel.setMaxWidth(Double.MAX_VALUE);
-        departManuel.setOnAction(e -> new Thread(this::traiterDepartAleatoire,
+        Button liberer = new Button("🅿 Libérer une place aléatoire");
+        liberer.setMaxWidth(Double.MAX_VALUE);
+        liberer.setOnAction(e -> new Thread(this::traiterDepartAleatoire,
                 "depart-manuel").start());
+
+        Button vider = new Button("🧹 Vider le parking");
+        vider.getStyleClass().add("bouton-danger");
+        vider.setMaxWidth(Double.MAX_VALUE);
+        vider.setOnAction(e -> new Thread(this::viderParking, "vider-parking").start());
+
+        Button statistiques = new Button("📊 Statistiques");
+        statistiques.setMaxWidth(Double.MAX_VALUE);
+        statistiques.setOnAction(e -> afficherStatistiques());
 
         TextField recherche = new TextField();
         recherche.setPromptText("Plaque (ex. QR034WX)");
@@ -170,36 +210,40 @@ public class SimulationView {
         chercher.setOnAction(e -> rechercherPlaque(recherche.getText()));
         recherche.setOnAction(chercher.getOnAction()::handle);
 
-        Button statistiques = new Button("📊 Statistiques");
-        statistiques.setMaxWidth(Double.MAX_VALUE);
-        statistiques.setOnAction(e -> afficherStatistiques());
-
-        Label etiquetteVitesse = new Label("Vitesse : x1,0");
-        etiquetteVitesse.getStyleClass().add("titre-section");
-        Slider vitesse = new Slider(0.5, 16, 1);
-        vitesse.valueProperty().addListener((obs, avant, apres) -> {
-            multiplicateurVitesse = apres.doubleValue();
-            etiquetteVitesse.setText(String.format(Locale.FRANCE, "Vitesse : x%.1f", apres.doubleValue()));
+        // Panneau latéral de détail du véhicule sélectionné
+        detailPlaque.getStyleClass().add("nom-parking");
+        detailArrivee.getStyleClass().add("compteur-capacite");
+        detailAbonne.getStyleClass().add("compteur-capacite");
+        detailCout.getStyleClass().add("compteur-capacite");
+        boutonSortirSelection.getStyleClass().add("bouton-danger");
+        boutonSortirSelection.setMaxWidth(Double.MAX_VALUE);
+        boutonSortirSelection.setDisable(true);
+        boutonSortirSelection.setOnAction(e -> {
+            String plaque = plaqueSelectionnee;
+            if (plaque != null) {
+                new Thread(() -> traiterDepart(plaque), "depart-selection").start();
+            }
         });
 
-        Label titreSimulation = new Label("SIMULATION");
-        titreSimulation.getStyleClass().add("titre-section");
-        Label titreActions = new Label("ACTIONS");
-        titreActions.getStyleClass().add("titre-section");
-        Label titreRecherche = new Label("RECHERCHE VÉHICULE");
-        titreRecherche.getStyleClass().add("titre-section");
-
         VBox panneau = new VBox(10,
-                titreSimulation, demarrer, etiquetteVitesse, vitesse,
-                titreActions, arriveeManuelle, departManuel, statistiques,
-                titreRecherche, recherche, chercher);
+                titreSection("SIMULATION"), demarrer, etiquetteVitesse, vitesse,
+                titreSection("ACTIONS"), entree, liberer, vider, statistiques,
+                titreSection("RECHERCHE VÉHICULE"), recherche, chercher,
+                titreSection("VÉHICULE SÉLECTIONNÉ"), detailPlaque,
+                detailArrivee, detailAbonne, detailCout, boutonSortirSelection);
         panneau.getStyleClass().add("panneau-controle");
-        panneau.setPrefWidth(260);
+        panneau.setPrefWidth(280);
         return panneau;
     }
 
+    private Label titreSection(String texte) {
+        Label etiquette = new Label(texte);
+        etiquette.getStyleClass().add("titre-section");
+        return etiquette;
+    }
+
     // ------------------------------------------------------------------
-    // Simulation
+    // Simulation automatique
     // ------------------------------------------------------------------
 
     private void demarrerSimulation() {
@@ -213,7 +257,7 @@ public class SimulationView {
         filDeparts = new Thread(this::boucleDeparts, "simulation-departs");
         filDeparts.setDaemon(true);
         filDeparts.start();
-        annoncer("Simulation démarrée.");
+        annoncer("Trafic automatique démarré.");
     }
 
     private void arreterSimulation() {
@@ -249,7 +293,6 @@ public class SimulationView {
         }
     }
 
-    /** Attend le délai donné, ajusté par la vitesse ; renvoie false si interrompu. */
     private boolean attendre(long delaiBaseMs) {
         try {
             Thread.sleep((long) Math.max(10, delaiBaseMs / multiplicateurVitesse));
@@ -260,44 +303,71 @@ public class SimulationView {
         }
     }
 
-    /**
-     * Routage : le véhicule tente d'abord le parking le moins chargé
-     * (équilibrage), puis l'autre en repli.
-     */
-    private void traiterArrivee(Vehicule vehicule) {
-        List<Parking> parOccupation = parkings.stream()
-                .sorted((a, b) -> Double.compare(a.getTauxOccupation(), b.getTauxOccupation()))
-                .toList();
+    // ------------------------------------------------------------------
+    // Entrées / sorties (fils de travail : modèle d'abord, visuel ensuite)
+    // ------------------------------------------------------------------
 
-        for (Parking parking : parOccupation) {
-            ResultatEntree resultat = parking.entrer(vehicule, LocalDateTime.now());
+    private void traiterArrivee(Vehicule vehicule) {
+        ResultatEntree resultat = parking.entrer(vehicule, LocalDateTime.now());
+        Platform.runLater(() -> {
             if (resultat.estAccepte()) {
-                plaquesStationnees.add(vehicule.getImmatriculation());
-                annoncer("🚗 " + vehicule.getImmatriculation() + " garé dans " + parking.getNom()
-                        + " à " + String.format(Locale.FRANCE, "%.2f", resultat.ticket().orElseThrow().tarifHoraire())
-                        + " €/h");
-                rafraichirVue();
-                return;
+                Ticket ticket = resultat.ticket().orElseThrow();
+                registre.put(vehicule.getImmatriculation(), vehicule);
+                plan.animerArrivee(vehicule, ticket.idPlace(), () -> {
+                    garees.add(vehicule.getImmatriculation());
+                    annoncer("🚗 " + vehicule.getImmatriculation() + " garé place "
+                            + ticket.idPlace() + " à "
+                            + String.format(Locale.FRANCE, "%.2f", ticket.tarifHoraire()) + " €/h");
+                });
+                rafraichirCompteurs();
+            } else if (resultat.statut() == ResultatEntree.Statut.DEJA_STATIONNE) {
+                annoncer("⚠ " + vehicule.getImmatriculation() + " est déjà stationné.");
+            } else {
+                plan.animerRefus(vehicule);
+                annoncer("❌ " + vehicule.getImmatriculation() + " refusé : "
+                        + (resultat.statut() == ResultatEntree.Statut.PARKING_PLEIN
+                        ? "parking complet" : "négociation échouée"));
+                rafraichirCompteurs();
             }
-            if (resultat.statut() == ResultatEntree.Statut.DEJA_STATIONNE) {
-                return;
-            }
-        }
-        annoncer("❌ " + vehicule.getImmatriculation() + " repart : aucun parking disponible ou négociation échouée.");
-        rafraichirVue();
+        });
     }
 
     private void traiterDepartAleatoire() {
-        if (plaquesStationnees.isEmpty()) {
+        if (garees.isEmpty()) {
             return;
         }
-        String plaque = plaquesStationnees.remove(alea.nextInt(plaquesStationnees.size()));
-        for (Parking parking : parkings) {
-            Optional<Facture> facture = parking.sortir(plaque, LocalDateTime.now());
-            if (facture.isPresent()) {
-                annoncer("🏁 " + plaque + " quitte " + parking.getNom() + " ; facture : "
-                        + String.format(Locale.FRANCE, "%.2f", facture.get().montant()) + " €");
-                rafraichirVue();
+        traiterDepart(garees.get(alea.nextInt(garees.size())));
+    }
+
+    private void traiterDepart(String plaque) {
+        if (!garees.remove(plaque)) {
+            return; // déjà en train de sortir
+        }
+        Optional<Facture> facture = parking.sortir(plaque, LocalDateTime.now());
+        Platform.runLater(() -> {
+            if (plaque.equals(plaqueSelectionnee)) {
+                effacerSelection();
+            }
+            plan.animerDepart(plaque, () ->
+                    facture.ifPresent(f -> annoncer("🏁 " + plaque + " a quitté le parking ; facture : "
+                            + String.format(Locale.FRANCE, "%.2f", f.montant()) + " €")));
+            rafraichirCompteurs();
+        });
+    }
+
+    private void viderParking() {
+        List<String> aSortir = new ArrayList<>(garees);
+        if (aSortir.isEmpty()) {
+            annoncer("Le parking est déjà vide.");
+            return;
+        }
+        annoncer("🧹 Évacuation de " + aSortir.size() + " véhicules…");
+        for (String plaque : aSortir) {
+            traiterDepart(plaque);
+            try {
+                Thread.sleep((long) (400 / multiplicateurVitesse));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 return;
             }
         }
@@ -320,25 +390,53 @@ public class SimulationView {
     }
 
     // ------------------------------------------------------------------
-    // Interface
+    // Sélection, recherche, statistiques (fil JavaFX)
     // ------------------------------------------------------------------
 
-    private void rechercherPlaque(String plaque) {
-        if (plaque == null || plaque.isBlank()) {
+    private void selectionnerVoiture(String plaque) {
+        Optional<Ticket> ticket = parking.ticketDe(plaque);
+        if (ticket.isEmpty()) {
+            return; // la voiture est en manœuvre d'entrée ou de sortie
+        }
+        plaqueSelectionnee = plaque;
+        Vehicule vehicule = registre.get(plaque);
+        double coutCourant = parking.getTarification().montantDu(
+                ticket.get().tarifHoraire(), ticket.get().heureEntree(), LocalDateTime.now());
+
+        detailPlaque.setText("🚗 " + plaque);
+        detailArrivee.setText("Arrivée : " + ticket.get().heureEntree().format(FORMAT_HEURE));
+        detailAbonne.setText("Abonné : "
+                + (vehicule != null && vehicule.isAbonne() ? "oui" : "non"));
+        detailCout.setText(String.format(Locale.FRANCE,
+                "Coût en cours : %.2f € (%.2f €/h)", coutCourant, ticket.get().tarifHoraire()));
+        boutonSortirSelection.setDisable(false);
+        plan.surlignerPlaque(plaque);
+    }
+
+    private void effacerSelection() {
+        plaqueSelectionnee = null;
+        detailPlaque.setText("Cliquez sur une voiture garée");
+        detailArrivee.setText("");
+        detailAbonne.setText("");
+        detailCout.setText("");
+        boutonSortirSelection.setDisable(true);
+    }
+
+    private void rechercherPlaque(String saisie) {
+        if (saisie == null || saisie.isBlank()) {
             annoncer("Saisissez une plaque à rechercher.");
             return;
         }
-        for (Parking parking : parkings) {
-            Optional<Parking.EtatPlace> place = parking.rechercherParPlaque(plaque);
-            if (place.isPresent()) {
-                annoncer("🔍 " + plaque.trim().toUpperCase() + " est garé dans " + parking.getNom()
-                        + ", place " + place.get().id() + " (rangée " + place.get().rangee()
-                        + ", colonne " + place.get().colonne() + ", "
-                        + place.get().type().getLibelle() + ")");
-                return;
-            }
+        String plaque = saisie.trim().toUpperCase();
+        Optional<Parking.EtatPlace> place = parking.rechercherParPlaque(plaque);
+        if (place.isPresent()) {
+            annoncer("🔍 " + plaque + " est garé place " + place.get().id()
+                    + " (" + place.get().type().getLibelle() + ")");
+            plan.surlignerPlaque(plaque);
+            selectionnerVoiture(plaque);
+        } else {
+            annoncer("🔍 Aucun véhicule avec la plaque " + plaque + " n'est stationné.");
         }
-        annoncer("🔍 Aucun véhicule avec la plaque " + plaque.trim().toUpperCase() + " n'est stationné.");
     }
 
     private void afficherStatistiques() {
@@ -354,54 +452,45 @@ public class SimulationView {
         LineChart<String, Number> graphe = new LineChart<>(axeTemps, axeTaux);
         graphe.setTitle("Évolution du taux d'occupation");
         graphe.setAnimated(false);
-        graphe.getData().add(serieP1);
-        graphe.getData().add(serieP2);
+        graphe.getData().add(serieOccupation);
 
-        Label bilan = new Label(bilanTextuel());
+        Label bilan = new Label(String.format(Locale.FRANCE,
+                "%s : %d entrées, %d sorties, %d refus, revenus %.2f €",
+                parking.getNom(), parking.getTotalEntrees(), parking.getTotalSorties(),
+                parking.getTotalRefus(), parking.getRevenusTotaux()));
         bilan.getStyleClass().add("etiquette-statut");
         bilan.setWrapText(true);
 
         VBox contenu = new VBox(12, graphe, bilan);
         contenu.setPadding(new Insets(16));
 
-        Scene scene = new Scene(contenu, 640, 520);
+        Scene scene = new Scene(contenu, 640, 500);
         scene.getStylesheets().add(feuilleDeStyle());
         fenetre.setScene(scene);
-        fenetre.setOnCloseRequest(e -> {
-            graphe.getData().clear(); // libère les séries pour la prochaine ouverture
-        });
+        fenetre.setOnCloseRequest(e -> graphe.getData().clear());
         fenetre.show();
-    }
-
-    private String bilanTextuel() {
-        StringBuilder texte = new StringBuilder();
-        for (Parking parking : parkings) {
-            texte.append(String.format(Locale.FRANCE,
-                    "%s : %d entrées, %d sorties, %d refus, revenus %.2f €%n",
-                    parking.getNom(), parking.getTotalEntrees(), parking.getTotalSorties(),
-                    parking.getTotalRefus(), parking.getRevenusTotaux()));
-        }
-        return texte.toString();
     }
 
     private void annoncer(String message) {
         Platform.runLater(() -> statut.setText(message));
     }
 
-    private void rafraichirVue() {
-        String heure = LocalTime.now().format(FORMAT_HEURE);
-        Platform.runLater(() -> {
-            grille1.rafraichir();
-            grille2.rafraichir();
-            revenus.setText(String.format(Locale.FRANCE, "Revenus cumulés : %.2f €",
-                    parking1.getRevenusTotaux() + parking2.getRevenusTotaux()));
-            serieP1.getData().add(new XYChart.Data<>(heure, parking1.getTauxOccupation() * 100));
-            serieP2.getData().add(new XYChart.Data<>(heure, parking2.getTauxOccupation() * 100));
-            // Fenêtre glissante pour garder le graphe lisible
-            if (serieP1.getData().size() > 60) {
-                serieP1.getData().remove(0);
-                serieP2.getData().remove(0);
+    private void rafraichirCompteurs() {
+        Runnable maj = () -> {
+            occupation.setText(parking.getNbrPlacesOccupees() + " / " + parking.getNbrPlaces()
+                    + " places · " + Math.round(parking.getTauxOccupation() * 100) + " %");
+            revenus.setText(String.format(Locale.FRANCE, "Revenus : %.2f €",
+                    parking.getRevenusTotaux()));
+            serieOccupation.getData().add(new XYChart.Data<>(
+                    LocalTime.now().format(FORMAT_HEURE), parking.getTauxOccupation() * 100));
+            if (serieOccupation.getData().size() > 60) {
+                serieOccupation.getData().remove(0);
             }
-        });
+        };
+        if (Platform.isFxApplicationThread()) {
+            maj.run();
+        } else {
+            Platform.runLater(maj);
+        }
     }
 }

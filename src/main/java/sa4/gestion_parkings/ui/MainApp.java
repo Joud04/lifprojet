@@ -106,9 +106,9 @@ public class MainApp extends Application {
         }
 
         carte.getChildren().add(creerPointVille("Lyon", 530, 250,
-                () -> new SimulationView("Lyon", new NegociationStandard(), new NegociationStandard())));
+                () -> new SimulationView("Lyon", new NegociationStandard())));
         carte.getChildren().add(creerPointVille("Villeurbanne", 600, 80,
-                () -> new SimulationView("Villeurbanne", new NegociationDynamique(), new NegociationDynamique())));
+                () -> new SimulationView("Villeurbanne", new NegociationDynamique())));
 
         Label consigne = new Label("Choisissez une ville pour superviser ses parkings");
         consigne.getStyleClass().add("etiquette-statut");
