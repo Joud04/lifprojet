@@ -1,0 +1,154 @@
+/* Thème sombre du tableau de bord de simulation */
+
+.root {
+    -fx-font-family: "Segoe UI", "Arial", sans-serif;
+    -couleur-fond: #10161f;
+    -couleur-panneau: #1a2332;
+    -couleur-carte: #212d40;
+    -couleur-accent: #4da3ff;
+    -couleur-texte: #e8edf4;
+    -couleur-texte-secondaire: #8fa1b8;
+    -couleur-libre: #2ecc71;
+    -couleur-occupe: #e74c3c;
+    -couleur-reserve: #f39c12;
+    -fx-background-color: -couleur-fond;
+}
+
+.titre-application {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -couleur-texte;
+}
+
+.sous-titre {
+    -fx-font-size: 15px;
+    -fx-text-fill: -couleur-texte-secondaire;
+}
+
+.barre-entete {
+    -fx-background-color: -couleur-panneau;
+    -fx-padding: 14 24 14 24;
+    -fx-border-color: transparent transparent #2c3a52 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.titre-entete {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -couleur-texte;
+}
+
+.panneau-controle {
+    -fx-background-color: -couleur-panneau;
+    -fx-padding: 18;
+    -fx-spacing: 10;
+}
+
+.titre-section {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -couleur-texte-secondaire;
+}
+
+.carte-parking {
+    -fx-background-color: -couleur-carte;
+    -fx-background-radius: 12;
+    -fx-padding: 16;
+}
+
+.nom-parking {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -couleur-texte;
+}
+
+.compteur-capacite {
+    -fx-font-size: 13px;
+    -fx-text-fill: -couleur-texte-secondaire;
+}
+
+.compteur-libre {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -couleur-libre;
+}
+
+.button {
+    -fx-background-color: #2c3a52;
+    -fx-text-fill: -couleur-texte;
+    -fx-background-radius: 8;
+    -fx-padding: 8 16 8 16;
+    -fx-cursor: hand;
+    -fx-font-size: 13px;
+}
+
+.button:hover {
+    -fx-background-color: #3a4c6b;
+}
+
+.bouton-principal {
+    -fx-background-color: -couleur-accent;
+    -fx-text-fill: #0b1220;
+    -fx-font-weight: bold;
+}
+
+.bouton-principal:hover {
+    -fx-background-color: #74b8ff;
+}
+
+.bouton-danger {
+    -fx-background-color: #8c2f2f;
+}
+
+.bouton-danger:hover {
+    -fx-background-color: #a83a3a;
+}
+
+.text-field {
+    -fx-background-color: #0f1622;
+    -fx-text-fill: -couleur-texte;
+    -fx-prompt-text-fill: -couleur-texte-secondaire;
+    -fx-background-radius: 8;
+    -fx-padding: 8;
+}
+
+.etiquette-statut {
+    -fx-font-size: 13px;
+    -fx-text-fill: -couleur-texte;
+    -fx-background-color: -couleur-panneau;
+    -fx-padding: 8 16 8 16;
+}
+
+.place-libre {
+    -fx-fill: -couleur-libre;
+}
+
+.place-occupee {
+    -fx-fill: -couleur-occupe;
+}
+
+.legende {
+    -fx-font-size: 12px;
+    -fx-text-fill: -couleur-texte-secondaire;
+}
+
+.chart {
+    -fx-background-color: transparent;
+}
+
+.chart-plot-background {
+    -fx-background-color: #0f1622;
+}
+
+.axis {
+    -fx-tick-label-fill: -couleur-texte-secondaire;
+}
+
+.chart-title {
+    -fx-text-fill: -couleur-texte;
+}
+
+.chart-legend {
+    -fx-background-color: -couleur-panneau;
+    -fx-text-fill: -couleur-texte;
+}
