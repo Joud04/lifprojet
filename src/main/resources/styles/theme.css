@@ -1,21 +1,28 @@
-/* Thème sombre du tableau de bord de simulation */
+/* ============================================================
+   Charte graphique — tableau de bord industriel sombre
+   Palette : ardoise #0F172A / conteneurs #1E293B / bordures #334155
+             accents bleu électrique #3B82F6 et émeraude #10B981
+   ============================================================ */
 
 .root {
     -fx-font-family: "Segoe UI", "Arial", sans-serif;
-    -couleur-fond: #10161f;
-    -couleur-panneau: #1a2332;
-    -couleur-carte: #212d40;
-    -couleur-accent: #4da3ff;
-    -couleur-texte: #e8edf4;
-    -couleur-texte-secondaire: #8fa1b8;
-    -couleur-libre: #2ecc71;
-    -couleur-occupe: #e74c3c;
-    -couleur-reserve: #f39c12;
+    -couleur-fond: #0F172A;
+    -couleur-conteneur: #1E293B;
+    -couleur-conteneur-clair: #263449;
+    -couleur-bordure: #334155;
+    -couleur-accent: #3B82F6;
+    -couleur-emeraude: #10B981;
+    -couleur-ambre: #F59E0B;
+    -couleur-rouge: #EF4444;
+    -couleur-texte: #E2E8F0;
+    -couleur-texte-secondaire: #94A3B8;
     -fx-background-color: -couleur-fond;
 }
 
+/* ---------------- Typographie ---------------- */
+
 .titre-application {
-    -fx-font-size: 30px;
+    -fx-font-size: 34px;
     -fx-font-weight: bold;
     -fx-text-fill: -couleur-texte;
 }
@@ -25,41 +32,16 @@
     -fx-text-fill: -couleur-texte-secondaire;
 }
 
-.barre-entete {
-    -fx-background-color: -couleur-panneau;
-    -fx-padding: 14 24 14 24;
-    -fx-border-color: transparent transparent #2c3a52 transparent;
-    -fx-border-width: 0 0 1 0;
-}
-
 .titre-entete {
-    -fx-font-size: 20px;
+    -fx-font-size: 19px;
     -fx-font-weight: bold;
     -fx-text-fill: -couleur-texte;
-}
-
-.panneau-controle {
-    -fx-background-color: -couleur-panneau;
-    -fx-padding: 18;
-    -fx-spacing: 10;
 }
 
 .titre-section {
-    -fx-font-size: 13px;
+    -fx-font-size: 11px;
     -fx-font-weight: bold;
     -fx-text-fill: -couleur-texte-secondaire;
-}
-
-.carte-parking {
-    -fx-background-color: -couleur-carte;
-    -fx-background-radius: 12;
-    -fx-padding: 16;
-}
-
-.nom-parking {
-    -fx-font-size: 17px;
-    -fx-font-weight: bold;
-    -fx-text-fill: -couleur-texte;
 }
 
 .compteur-capacite {
@@ -67,77 +49,254 @@
     -fx-text-fill: -couleur-texte-secondaire;
 }
 
-.compteur-libre {
-    -fx-font-size: 22px;
+.nom-parking {
+    -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-text-fill: -couleur-libre;
+    -fx-text-fill: -couleur-texte;
 }
 
-.button {
-    -fx-background-color: #2c3a52;
+/* ---------------- Badges ---------------- */
+
+.badge {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 999;
+    -fx-padding: 4 12 4 10;
+}
+
+.badge-version {
+    -fx-background-color: rgba(59, 130, 246, 0.15);
+    -fx-text-fill: #93C5FD;
+    -fx-border-color: rgba(59, 130, 246, 0.45);
+    -fx-border-radius: 999;
+    -fx-border-width: 1;
+}
+
+.badge-bleu {
+    -fx-background-color: rgba(59, 130, 246, 0.18);
+    -fx-text-fill: #93C5FD;
+}
+
+.badge-vert {
+    -fx-background-color: rgba(16, 185, 129, 0.18);
+    -fx-text-fill: #6EE7B7;
+}
+
+/* ---------------- Cartes de sélection (accueil) ---------------- */
+
+.carte-ville {
+    -fx-background-color: -couleur-conteneur;
+    -fx-background-radius: 16;
+    -fx-border-color: -couleur-bordure;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 26;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 22, 0.1, 0, 8);
+    -fx-cursor: hand;
+}
+
+.carte-ville:hover {
+    -fx-border-color: -couleur-accent;
+    -fx-effect: dropshadow(gaussian, rgba(59, 130, 246, 0.35), 26, 0.2, 0, 0);
+}
+
+.carte-ville-titre {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
     -fx-text-fill: -couleur-texte;
-    -fx-background-radius: 8;
+}
+
+.metrique-valeur {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -couleur-texte;
+}
+
+/* ---------------- HUD / Blocs KPI ---------------- */
+
+.kpi-carte {
+    -fx-background-color: -couleur-conteneur;
+    -fx-background-radius: 12;
+    -fx-border-color: -couleur-bordure;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 10 18 10 18;
+}
+
+.kpi-valeur {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -couleur-texte;
+}
+
+.kpi-libelle {
+    -fx-font-size: 11px;
+    -fx-text-fill: -couleur-texte-secondaire;
+}
+
+/* ---------------- Barres et panneaux ---------------- */
+
+.barre-entete {
+    -fx-background-color: -couleur-conteneur;
+    -fx-padding: 12 20 12 20;
+    -fx-border-color: transparent transparent -couleur-bordure transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.panneau-controle {
+    -fx-background-color: -couleur-conteneur;
+    -fx-padding: 16;
+    -fx-spacing: 10;
+    -fx-border-color: -couleur-bordure transparent transparent transparent;
+    -fx-border-width: 0 0 0 1;
+}
+
+.etiquette-statut {
+    -fx-font-size: 13px;
+    -fx-text-fill: -couleur-texte;
+    -fx-background-color: -couleur-conteneur;
+    -fx-padding: 8 16 8 16;
+    -fx-border-color: -couleur-bordure transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+/* Fiche « verre dépoli » du véhicule sélectionné */
+.inspecteur {
+    -fx-background-color: rgba(38, 52, 73, 0.72);
+    -fx-background-radius: 12;
+    -fx-border-color: rgba(148, 163, 184, 0.35);
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 12;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 18, 0.1, 0, 6);
+}
+
+/* ---------------- Boutons ---------------- */
+
+.button {
+    -fx-background-color: -couleur-conteneur-clair;
+    -fx-text-fill: -couleur-texte;
+    -fx-background-radius: 10;
+    -fx-border-color: -couleur-bordure;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
     -fx-padding: 8 16 8 16;
     -fx-cursor: hand;
     -fx-font-size: 13px;
 }
 
 .button:hover {
-    -fx-background-color: #3a4c6b;
+    -fx-background-color: #33445e;
+    -fx-border-color: #4a5d7a;
+}
+
+.button:pressed {
+    -fx-background-color: #1b2536;
+    -fx-scale-x: 0.97;
+    -fx-scale-y: 0.97;
 }
 
 .bouton-principal {
     -fx-background-color: -couleur-accent;
-    -fx-text-fill: #0b1220;
+    -fx-text-fill: #0B1220;
     -fx-font-weight: bold;
+    -fx-border-color: transparent;
+    -fx-effect: dropshadow(gaussian, rgba(59, 130, 246, 0.4), 12, 0.1, 0, 3);
 }
 
 .bouton-principal:hover {
-    -fx-background-color: #74b8ff;
+    -fx-background-color: #60A5FA;
+    -fx-effect: dropshadow(gaussian, rgba(96, 165, 250, 0.55), 16, 0.2, 0, 3);
+}
+
+.bouton-principal:pressed {
+    -fx-background-color: #2563EB;
 }
 
 .bouton-danger {
-    -fx-background-color: #8c2f2f;
+    -fx-background-color: rgba(239, 68, 68, 0.16);
+    -fx-text-fill: #FCA5A5;
+    -fx-border-color: rgba(239, 68, 68, 0.45);
 }
 
 .bouton-danger:hover {
-    -fx-background-color: #a83a3a;
+    -fx-background-color: rgba(239, 68, 68, 0.30);
+    -fx-border-color: -couleur-rouge;
 }
 
+.bouton-danger:pressed {
+    -fx-background-color: rgba(239, 68, 68, 0.45);
+}
+
+/* ---------------- Champs de saisie ---------------- */
+
 .text-field {
-    -fx-background-color: #0f1622;
+    -fx-background-color: #0B1322;
     -fx-text-fill: -couleur-texte;
     -fx-prompt-text-fill: -couleur-texte-secondaire;
-    -fx-background-radius: 8;
+    -fx-background-radius: 10;
+    -fx-border-color: -couleur-bordure;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
     -fx-padding: 8;
 }
 
-.etiquette-statut {
-    -fx-font-size: 13px;
-    -fx-text-fill: -couleur-texte;
-    -fx-background-color: -couleur-panneau;
-    -fx-padding: 8 16 8 16;
+.text-field:focused {
+    -fx-border-color: -couleur-accent;
 }
 
-.place-libre {
-    -fx-fill: -couleur-libre;
+/* ---------------- Journal d'activité ---------------- */
+
+.journal {
+    -fx-background-color: #0B1322;
+    -fx-background-radius: 10;
+    -fx-border-color: -couleur-bordure;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
 }
 
-.place-occupee {
-    -fx-fill: -couleur-occupe;
-}
-
-.legende {
-    -fx-font-size: 12px;
+.journal .list-cell {
+    -fx-background-color: transparent;
     -fx-text-fill: -couleur-texte-secondaire;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 11px;
+    -fx-padding: 2 8 2 8;
 }
+
+.journal .list-cell:odd {
+    -fx-background-color: rgba(148, 163, 184, 0.04);
+}
+
+.journal .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8;
+}
+
+.journal .scroll-bar:vertical .thumb {
+    -fx-background-color: -couleur-bordure;
+    -fx-background-radius: 4;
+}
+
+/* ---------------- Curseur (slider) ---------------- */
+
+.slider .track {
+    -fx-background-color: #0B1322;
+    -fx-background-radius: 4;
+}
+
+.slider .thumb {
+    -fx-background-color: -couleur-accent;
+    -fx-effect: dropshadow(gaussian, rgba(59, 130, 246, 0.5), 8, 0.2, 0, 0);
+}
+
+/* ---------------- Graphiques ---------------- */
 
 .chart {
     -fx-background-color: transparent;
 }
 
 .chart-plot-background {
-    -fx-background-color: #0f1622;
+    -fx-background-color: #0B1322;
 }
 
 .axis {
@@ -149,6 +308,20 @@
 }
 
 .chart-legend {
-    -fx-background-color: -couleur-panneau;
+    -fx-background-color: -couleur-conteneur;
     -fx-text-fill: -couleur-texte;
+}
+
+.default-color0.chart-series-line {
+    -fx-stroke: -couleur-accent;
+}
+
+/* ---------------- Défilement générique ---------------- */
+
+.scroll-pane {
+    -fx-background-color: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
 }

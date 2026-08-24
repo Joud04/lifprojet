@@ -2,36 +2,45 @@ package sa4.gestion_parkings.ui;
 
 import javafx.animation.FadeTransition;
 import javafx.animation.ScaleTransition;
+import javafx.animation.Timeline;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Interpolator;
 import javafx.application.Application;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.effect.DropShadow;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.Pane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import sa4.gestion_parkings.core.Parking;
 import sa4.gestion_parkings.core.negotiation.NegociationDynamique;
 import sa4.gestion_parkings.core.negotiation.NegociationStandard;
 
-import java.net.URL;
+import java.util.Locale;
 
 /**
- * Point d'entrée de l'application : écran d'accueil, carte interactive des
- * villes puis tableau de bord de simulation. Toutes les ressources sont
- * chargées depuis le classpath, ce qui rend l'application portable.
+ * Point d'entrée : écran d'accueil « hub » avec cartes de sélection des sites,
+ * métriques en direct et transition en fondu vers le plateau de supervision.
+ * Les instances de supervision sont persistantes : revenir à l'accueil ne
+ * réinitialise pas l'état des parkings.
  */
 public class MainApp extends Application {
 
-    private static final double LARGEUR = 1280;
-    private static final double HAUTEUR = 800;
-
     private Stage stage;
+    private SimulationView vueLyon;
+    private SimulationView vueVilleurbanne;
 
     public static void main(String[] args) {
         launch(args);
@@ -40,8 +49,11 @@ public class MainApp extends Application {
     @Override
     public void start(Stage primaryStage) {
         this.stage = primaryStage;
+        vueLyon = new SimulationView("Lyon", new NegociationStandard());
+        vueVilleurbanne = new SimulationView("Villeurbanne", new NegociationDynamique());
+
         stage.setTitle("Parkings intelligents");
-        afficherAccueil();
+        afficherAccueil(false);
         stage.show();
     }
 
@@ -49,160 +61,157 @@ public class MainApp extends Application {
     // Écran d'accueil
     // ------------------------------------------------------------------
 
-    private void afficherAccueil() {
-        StackPane racine = new StackPane();
+    private void afficherAccueil(boolean enFondu) {
+        BorderPane racine = new BorderPane();
 
-        ImageView fond = chargerImage("/data/parking-modified.jpg");
-        if (fond != null) {
-            fond.setPreserveRatio(false);
-            racine.getChildren().add(fond);
-        }
+        // ---- Header hero ----
+        Label badgeVersion = new Label("Système Autonome v2.4 · Temps réel");
+        badgeVersion.getStyleClass().addAll("badge", "badge-version");
 
         Label titre = new Label("Parkings intelligents");
         titre.getStyleClass().add("titre-application");
-        Label sousTitre = new Label("Simulation d'allocation de places et de négociation tarifaire");
+
+        Label sousTitre = new Label(
+                "Supervision en direct, allocation optimisée des places et négociation tarifaire autonome");
         sousTitre.getStyleClass().add("sous-titre");
 
-        Button demarrer = new Button("Entrer");
-        demarrer.getStyleClass().add("bouton-principal");
-        demarrer.setStyle("-fx-font-size: 18px; -fx-padding: 12 48 12 48;");
-        demarrer.setOnAction(e -> transitionVers(this::afficherCarte));
-        ajouterPulsation(demarrer);
+        VBox hero = new VBox(10, badgeVersion, titre, sousTitre);
+        hero.setAlignment(Pos.CENTER);
+        hero.setPadding(new Insets(48, 20, 24, 20));
 
-        VBox contenu = new VBox(14, titre, sousTitre, demarrer);
-        contenu.setAlignment(Pos.CENTER);
-        contenu.setStyle("-fx-background-color: rgba(16, 22, 31, 0.75); -fx-padding: 40; "
-                + "-fx-background-radius: 16; -fx-max-width: 620px; -fx-max-height: 240px;");
-        racine.getChildren().add(contenu);
+        // ---- Cartes de sélection ----
+        HBox cartes = new HBox(28,
+                carteSite(vueLyon, "Tarification Standard", "badge-bleu"),
+                carteSite(vueVilleurbanne, "Tarification Dynamique IA", "badge-vert"));
+        cartes.setAlignment(Pos.CENTER);
+        cartes.setPadding(new Insets(10));
 
+        Label pied = new Label("Sélectionnez un site pour lancer la supervision temps réel");
+        pied.getStyleClass().add("kpi-libelle");
+        VBox bas = new VBox(pied);
+        bas.setAlignment(Pos.CENTER);
+        bas.setPadding(new Insets(16));
+
+        racine.setTop(hero);
+        racine.setCenter(cartes);
+        racine.setBottom(bas);
+
+        installerRacine(racine, enFondu);
+    }
+
+    /** Carte interactive d'un site : métriques en direct + entrée en supervision. */
+    private VBox carteSite(SimulationView vue, String strategie, String styleBadge) {
+        Parking parking = vue.getParking();
+        int libres = parking.getNbrPlacesLibres();
+        double taux = parking.getTauxOccupation();
+
+        // Titre + badge de stratégie (pastille lumineuse)
+        Label nom = new Label(parking.getNom());
+        nom.getStyleClass().add("carte-ville-titre");
+
+        Circle pastille = new Circle(4, Color.web(styleBadge.equals("badge-vert") ? "#10B981" : "#3B82F6"));
+        pastille.setEffect(new javafx.scene.effect.DropShadow(6,
+                (Color) pastille.getFill()));
+        Label badge = new Label(strategie);
+        badge.getStyleClass().addAll("badge", styleBadge);
+        HBox ligneBadge = new HBox(8, pastille, badge);
+        ligneBadge.setAlignment(Pos.CENTER_LEFT);
+
+        // Jauge de capacité animée
+        Rectangle fondJauge = new Rectangle(300, 10, Color.web("#0B1322"));
+        fondJauge.setArcWidth(10);
+        fondJauge.setArcHeight(10);
+        Rectangle remplissage = new Rectangle(0, 10,
+                Color.web(taux >= 0.75 ? "#EF4444" : taux >= 0.5 ? "#F59E0B" : "#10B981"));
+        remplissage.setArcWidth(10);
+        remplissage.setArcHeight(10);
+        StackPane jauge = new StackPane(fondJauge, remplissage);
+        StackPane.setAlignment(remplissage, Pos.CENTER_LEFT);
+        Timeline animationJauge = new Timeline(new KeyFrame(Duration.millis(900),
+                new KeyValue(remplissage.widthProperty(), 300 * taux, Interpolator.EASE_OUT)));
+        animationJauge.play();
+
+        Label capacite = new Label(libres + " places disponibles sur " + parking.getNbrPlaces());
+        capacite.getStyleClass().add("compteur-capacite");
+
+        // Métriques
+        HBox metriques = new HBox(24,
+                metrique(String.format(Locale.FRANCE, "%.2f €/h",
+                        parking.getTarification().getTarifHoraireBase()), "Tarif de base"),
+                metrique(Math.round(taux * 100) + " %", "Occupation"),
+                metrique(String.format(Locale.FRANCE, "%.0f €", parking.getRevenusTotaux()), "Revenus"));
+
+        Button lancer = new Button("Lancer la supervision  ➜");
+        lancer.getStyleClass().add("bouton-principal");
+        lancer.setMaxWidth(Double.MAX_VALUE);
+        lancer.setOnAction(e -> ouvrirSupervision(vue));
+
+        Region ressort = new Region();
+        VBox.setVgrow(ressort, Priority.ALWAYS);
+        VBox carte = new VBox(14, nom, ligneBadge, jauge, capacite, metriques, ressort, lancer);
+        carte.getStyleClass().add("carte-ville");
+        carte.setPrefSize(400, 300);
+        carte.setOnMouseClicked(e -> ouvrirSupervision(vue));
+        installerSurvol(carte);
+        return carte;
+    }
+
+    private VBox metrique(String valeur, String libelle) {
+        Label haut = new Label(valeur);
+        haut.getStyleClass().add("metrique-valeur");
+        Label bas = new Label(libelle);
+        bas.getStyleClass().add("kpi-libelle");
+        return new VBox(2, haut, bas);
+    }
+
+    // ------------------------------------------------------------------
+    // Navigation avec fondu
+    // ------------------------------------------------------------------
+
+    private void ouvrirSupervision(SimulationView vue) {
+        FadeTransition sortie = new FadeTransition(Duration.millis(320), stage.getScene().getRoot());
+        sortie.setFromValue(1.0);
+        sortie.setToValue(0.0);
+        sortie.setOnFinished(e -> {
+            vue.afficher(stage, () -> afficherAccueil(true));
+            fonduEntrant(stage.getScene().getRoot());
+        });
+        sortie.play();
+    }
+
+    private void installerRacine(Parent racine, boolean enFondu) {
         Scene scene = stage.getScene();
         if (scene == null) {
-            scene = new Scene(racine, LARGEUR, HAUTEUR);
+            scene = new Scene(racine, 1280, 800);
             stage.setScene(scene);
         } else {
             scene.setRoot(racine);
         }
-        scene.getStylesheets().add(SimulationView.feuilleDeStyle());
-
-        if (fond != null) {
-            fond.fitWidthProperty().bind(scene.widthProperty());
-            fond.fitHeightProperty().bind(scene.heightProperty());
+        if (!scene.getStylesheets().contains(SimulationView.feuilleDeStyle())) {
+            scene.getStylesheets().add(SimulationView.feuilleDeStyle());
+        }
+        if (enFondu) {
+            fonduEntrant(racine);
         }
     }
 
-    // ------------------------------------------------------------------
-    // Carte interactive
-    // ------------------------------------------------------------------
-
-    private void afficherCarte() {
-        Pane carte = new Pane();
-        carte.setStyle("-fx-background-color: #10161f;");
-
-        ImageView fond = chargerImage("/data/carte_lyon.png");
-        if (fond != null) {
-            fond.setFitWidth(LARGEUR);
-            fond.setFitHeight(HAUTEUR);
-            carte.getChildren().add(fond);
-        }
-
-        carte.getChildren().add(creerPointVille("Lyon", 530, 250,
-                () -> new SimulationView("Lyon", new NegociationStandard())));
-        carte.getChildren().add(creerPointVille("Villeurbanne", 600, 80,
-                () -> new SimulationView("Villeurbanne", new NegociationDynamique())));
-
-        Label consigne = new Label("Choisissez une ville pour superviser ses parkings");
-        consigne.getStyleClass().add("etiquette-statut");
-        consigne.setLayoutX(20);
-        consigne.setLayoutY(20);
-        carte.getChildren().add(consigne);
-
-        stage.getScene().setRoot(carte);
-        apparaitre(carte);
+    private void fonduEntrant(javafx.scene.Node racine) {
+        racine.setOpacity(0.0);
+        FadeTransition entree = new FadeTransition(Duration.millis(320), racine);
+        entree.setFromValue(0.0);
+        entree.setToValue(1.0);
+        entree.play();
     }
 
-    private Pane creerPointVille(String nom, double x, double y,
-                                 java.util.function.Supplier<SimulationView> fabrique) {
-        ImageView pointImage = chargerImage("/data/loca1.png");
-        Pane point;
-        if (pointImage != null) {
-            pointImage.setFitWidth(72);
-            pointImage.setFitHeight(72);
-            point = new StackPane(pointImage);
-        } else {
-            point = new StackPane(new Label("📍"));
-        }
-
-        Label etiquette = new Label(nom);
-        etiquette.setStyle("-fx-text-fill: #10161f; -fx-font-weight: bold; -fx-font-size: 14px; "
-                + "-fx-background-color: rgba(255,255,255,0.85); -fx-padding: 2 8 2 8; "
-                + "-fx-background-radius: 6;");
-        etiquette.setLayoutX(x - 8);
-        etiquette.setLayoutY(y + 74);
-
-        point.setLayoutX(x);
-        point.setLayoutY(y);
-        point.setCursor(javafx.scene.Cursor.HAND);
-        ajouterSurbrillance(point);
-        point.setOnMouseClicked(e -> transitionVers(() ->
-                fabrique.get().afficher(stage, this::afficherCarte)));
-
-        Pane conteneur = new Pane(point, etiquette);
-        return conteneur;
-    }
-
-    // ------------------------------------------------------------------
-    // Aides visuelles
-    // ------------------------------------------------------------------
-
-    private ImageView chargerImage(String cheminRessource) {
-        URL url = MainApp.class.getResource(cheminRessource);
-        if (url == null) {
-            System.err.println("Ressource introuvable : " + cheminRessource);
-            return null;
-        }
-        return new ImageView(new Image(url.toExternalForm()));
-    }
-
-    private void transitionVers(Runnable suite) {
-        FadeTransition fondu = new FadeTransition(Duration.millis(350), stage.getScene().getRoot());
-        fondu.setFromValue(1.0);
-        fondu.setToValue(0.0);
-        fondu.setOnFinished(e -> suite.run());
-        fondu.play();
-    }
-
-    private void apparaitre(Pane racine) {
-        FadeTransition fondu = new FadeTransition(Duration.millis(350), racine);
-        fondu.setFromValue(0.0);
-        fondu.setToValue(1.0);
-        fondu.play();
-    }
-
-    private void ajouterPulsation(Button bouton) {
-        ScaleTransition pulsation = new ScaleTransition(Duration.seconds(1), bouton);
-        pulsation.setFromX(1.0);
-        pulsation.setFromY(1.0);
-        pulsation.setToX(1.05);
-        pulsation.setToY(1.05);
-        pulsation.setAutoReverse(true);
-        pulsation.setCycleCount(javafx.animation.Animation.INDEFINITE);
-        pulsation.play();
-    }
-
-    private void ajouterSurbrillance(Pane noeud) {
-        ScaleTransition agrandir = new ScaleTransition(Duration.millis(180), noeud);
-        agrandir.setToX(1.2);
-        agrandir.setToY(1.2);
-        ScaleTransition normal = new ScaleTransition(Duration.millis(180), noeud);
+    /** Micro-animation d'agrandissement au survol d'une carte. */
+    private void installerSurvol(VBox carte) {
+        ScaleTransition agrandir = new ScaleTransition(Duration.millis(160), carte);
+        agrandir.setToX(1.03);
+        agrandir.setToY(1.03);
+        ScaleTransition normal = new ScaleTransition(Duration.millis(160), carte);
         normal.setToX(1.0);
         normal.setToY(1.0);
-        noeud.setOnMouseEntered(e -> {
-            noeud.setEffect(new DropShadow(24, Color.DEEPSKYBLUE));
-            agrandir.playFromStart();
-        });
-        noeud.setOnMouseExited(e -> {
-            noeud.setEffect(null);
-            normal.playFromStart();
-        });
+        carte.setOnMouseEntered(e -> agrandir.playFromStart());
+        carte.setOnMouseExited(e -> normal.playFromStart());
     }
 }

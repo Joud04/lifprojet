@@ -68,13 +68,26 @@ public class VoitureSprite extends Group {
         toit.setArcHeight(10);
         toit.setFill(carrosserie.deriveColor(0, 1.0, 1.15, 1.0));
 
-        // Phares avant (blancs) et feux arrière (rouges)
+        // Reflet diagonal sur le pare-brise
+        javafx.scene.shape.Polygon reflet = new javafx.scene.shape.Polygon(
+                -LARGEUR / 2 + 6, -LONGUEUR / 2 + 21,
+                -LARGEUR / 2 + 13, -LONGUEUR / 2 + 12,
+                -LARGEUR / 2 + 18, -LONGUEUR / 2 + 12,
+                -LARGEUR / 2 + 9, -LONGUEUR / 2 + 21);
+        reflet.setFill(Color.web("#ffffff", 0.35));
+
+        // Phares avant allumés (halo doux) et feux arrière rouges
+        javafx.scene.effect.DropShadow halo = new javafx.scene.effect.DropShadow(9, Color.web("#fff3b0"));
         Circle phareGauche = new Circle(-LARGEUR / 2 + 6, -LONGUEUR / 2 + 3, 3, Color.web("#fff8c9"));
         Circle phareDroit = new Circle(LARGEUR / 2 - 6, -LONGUEUR / 2 + 3, 3, Color.web("#fff8c9"));
+        phareGauche.setEffect(halo);
+        phareDroit.setEffect(halo);
         Circle feuGauche = new Circle(-LARGEUR / 2 + 6, LONGUEUR / 2 - 3, 2.5, Color.web("#ff5b4d"));
         Circle feuDroit = new Circle(LARGEUR / 2 - 6, LONGUEUR / 2 - 3, 2.5, Color.web("#ff5b4d"));
+        feuGauche.setEffect(new javafx.scene.effect.DropShadow(6, Color.web("#ff5b4d")));
+        feuDroit.setEffect(new javafx.scene.effect.DropShadow(6, Color.web("#ff5b4d")));
 
-        getChildren().addAll(corps, pareBrise, lunette, toit,
+        getChildren().addAll(corps, pareBrise, lunette, toit, reflet,
                 phareGauche, phareDroit, feuGauche, feuDroit);
 
         setCursor(Cursor.HAND);

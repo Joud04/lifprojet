@@ -63,8 +63,13 @@ public class SimulationView {
     private final ParkingAnimationPane plan;
 
     private final Label statut = new Label("Simulation prête : utilisez les contrôles à droite.");
-    private final Label occupation = new Label();
-    private final Label revenus = new Label();
+    private final Label occupation = new Label("0 %");
+    private final Label revenus = new Label("0,00 €");
+    private final Label kpiRefus = new Label("0");
+    private final Label kpiActifs = new Label("0");
+    private final javafx.scene.shape.Rectangle barreSaturation = new javafx.scene.shape.Rectangle(0, 7);
+    private final javafx.scene.shape.Rectangle fondSaturation = new javafx.scene.shape.Rectangle(150, 7);
+    private final javafx.scene.control.ListView<String> journal = new javafx.scene.control.ListView<>();
     private final XYChart.Series<String, Number> serieOccupation = new XYChart.Series<>();
 
     // Détail du véhicule sélectionné
@@ -96,9 +101,14 @@ public class SimulationView {
     }
 
     /** Installe le tableau de bord dans la fenêtre donnée. */
+    /** Parking supervisé (exposé pour les métriques de l'écran d'accueil). */
+    public Parking getParking() {
+        return parking;
+    }
+
     public void afficher(Stage stage, Runnable retourCarte) {
         BorderPane racine = new BorderPane();
-        racine.setTop(construireEntete(retourCarte));
+        racine.setTop(new VBox(construireEntete(retourCarte), construireHud()));
 
         StackPane centre = new StackPane(plan);
         centre.setPadding(new Insets(10));
@@ -141,10 +151,10 @@ public class SimulationView {
         Label titre = new Label(nomVille + " · Plan du parking en direct");
         titre.getStyleClass().add("titre-entete");
 
-        occupation.getStyleClass().add("compteur-capacite");
-        revenus.getStyleClass().add("compteur-capacite");
+        Label badge = new Label("● Temps réel");
+        badge.getStyleClass().addAll("badge", "badge-vert");
 
-        Button retour = new Button("← Carte");
+        Button retour = new Button("← Accueil");
         retour.setOnAction(e -> {
             arreterSimulation();
             retourCarte.run();
@@ -152,10 +162,42 @@ public class SimulationView {
 
         Region ressort = new Region();
         HBox.setHgrow(ressort, Priority.ALWAYS);
-        HBox entete = new HBox(16, retour, titre, ressort, occupation, revenus);
+        HBox entete = new HBox(16, retour, titre, ressort, badge);
         entete.setAlignment(Pos.CENTER_LEFT);
         entete.getStyleClass().add("barre-entete");
         return entete;
+    }
+
+    /** Barre de métriques KPI : occupation, revenus, refus, véhicules actifs. */
+    private HBox construireHud() {
+        fondSaturation.setFill(javafx.scene.paint.Color.web("#0B1322"));
+        fondSaturation.setArcWidth(7);
+        fondSaturation.setArcHeight(7);
+        barreSaturation.setArcWidth(7);
+        barreSaturation.setArcHeight(7);
+        StackPane jauge = new StackPane(fondSaturation, barreSaturation);
+        StackPane.setAlignment(barreSaturation, Pos.CENTER_LEFT);
+
+        HBox hud = new HBox(12,
+                carteKpi(occupation, "TAUX D'OCCUPATION", jauge),
+                carteKpi(revenus, "REVENUS CUMULÉS", null),
+                carteKpi(kpiRefus, "REFUS D'ENTRÉE", null),
+                carteKpi(kpiActifs, "VÉHICULES ACTIFS", null));
+        hud.setPadding(new Insets(12, 20, 4, 20));
+        hud.setAlignment(Pos.CENTER_LEFT);
+        return hud;
+    }
+
+    private VBox carteKpi(Label valeur, String libelle, javafx.scene.Node extra) {
+        valeur.getStyleClass().add("kpi-valeur");
+        Label texte = new Label(libelle);
+        texte.getStyleClass().add("kpi-libelle");
+        VBox carte = extra == null
+                ? new VBox(2, valeur, texte)
+                : new VBox(4, valeur, extra, texte);
+        carte.getStyleClass().add("kpi-carte");
+        carte.setPrefWidth(190);
+        return carte;
     }
 
     private VBox construirePanneauControle() {
@@ -210,11 +252,12 @@ public class SimulationView {
         chercher.setOnAction(e -> rechercherPlaque(recherche.getText()));
         recherche.setOnAction(chercher.getOnAction()::handle);
 
-        // Panneau latéral de détail du véhicule sélectionné
+        // Inspecteur « verre dépoli » du véhicule sélectionné
         detailPlaque.getStyleClass().add("nom-parking");
         detailArrivee.getStyleClass().add("compteur-capacite");
         detailAbonne.getStyleClass().add("compteur-capacite");
         detailCout.getStyleClass().add("compteur-capacite");
+        boutonSortirSelection.setText("Déloger / Facturer");
         boutonSortirSelection.getStyleClass().add("bouton-danger");
         boutonSortirSelection.setMaxWidth(Double.MAX_VALUE);
         boutonSortirSelection.setDisable(true);
@@ -224,16 +267,30 @@ public class SimulationView {
                 new Thread(() -> traiterDepart(plaque), "depart-selection").start();
             }
         });
+        VBox inspecteur = new VBox(6, detailPlaque, detailArrivee, detailAbonne,
+                detailCout, boutonSortirSelection);
+        inspecteur.getStyleClass().add("inspecteur");
+
+        // Fil d'actualité en direct
+        journal.getStyleClass().add("journal");
+        journal.setPrefHeight(160);
+        journal.setFocusTraversable(false);
+        journal.setPlaceholder(new Label("Aucun événement pour l'instant"));
 
         VBox panneau = new VBox(10,
                 titreSection("SIMULATION"), demarrer, etiquetteVitesse, vitesse,
                 titreSection("ACTIONS"), entree, liberer, vider, statistiques,
                 titreSection("RECHERCHE VÉHICULE"), recherche, chercher,
-                titreSection("VÉHICULE SÉLECTIONNÉ"), detailPlaque,
-                detailArrivee, detailAbonne, detailCout, boutonSortirSelection);
+                titreSection("VÉHICULE SÉLECTIONNÉ"), inspecteur,
+                titreSection("JOURNAL D'ACTIVITÉ"), journal);
         panneau.getStyleClass().add("panneau-controle");
-        panneau.setPrefWidth(280);
-        return panneau;
+        panneau.setPrefWidth(290);
+        ScrollPane defilement = new ScrollPane(panneau);
+        defilement.setFitToWidth(true);
+        defilement.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        VBox conteneur = new VBox(defilement);
+        VBox.setVgrow(defilement, Priority.ALWAYS);
+        return conteneur;
     }
 
     private Label titreSection(String texte) {
@@ -316,8 +373,9 @@ public class SimulationView {
                 plan.animerArrivee(vehicule, ticket.idPlace(), () -> {
                     garees.add(vehicule.getImmatriculation());
                     annoncer("🚗 " + vehicule.getImmatriculation() + " garé place "
-                            + ticket.idPlace() + " à "
+                            + String.format("%02d", ticket.idPlace()) + " à "
                             + String.format(Locale.FRANCE, "%.2f", ticket.tarifHoraire()) + " €/h");
+                    rafraichirCompteurs();
                 });
                 rafraichirCompteurs();
             } else if (resultat.statut() == ResultatEntree.Statut.DEJA_STATIONNE) {
@@ -348,9 +406,11 @@ public class SimulationView {
             if (plaque.equals(plaqueSelectionnee)) {
                 effacerSelection();
             }
-            plan.animerDepart(plaque, () ->
-                    facture.ifPresent(f -> annoncer("🏁 " + plaque + " a quitté le parking ; facture : "
-                            + String.format(Locale.FRANCE, "%.2f", f.montant()) + " €")));
+            plan.animerDepart(plaque, () -> {
+                facture.ifPresent(f -> annoncer("🏁 " + plaque + " a quitté le parking ; facture : "
+                        + String.format(Locale.FRANCE, "%.2f", f.montant()) + " €"));
+                rafraichirCompteurs();
+            });
             rafraichirCompteurs();
         });
     }
@@ -472,17 +532,32 @@ public class SimulationView {
     }
 
     private void annoncer(String message) {
-        Platform.runLater(() -> statut.setText(message));
+        Platform.runLater(() -> {
+            statut.setText(message);
+            journal.getItems().add(0, "[" + LocalTime.now().format(FORMAT_HEURE) + "] " + message);
+            if (journal.getItems().size() > 100) {
+                journal.getItems().remove(journal.getItems().size() - 1);
+            }
+        });
     }
 
     private void rafraichirCompteurs() {
         Runnable maj = () -> {
-            occupation.setText(parking.getNbrPlacesOccupees() + " / " + parking.getNbrPlaces()
-                    + " places · " + Math.round(parking.getTauxOccupation() * 100) + " %");
-            revenus.setText(String.format(Locale.FRANCE, "Revenus : %.2f €",
-                    parking.getRevenusTotaux()));
+            double taux = parking.getTauxOccupation();
+            occupation.setText(Math.round(taux * 100) + " %  ·  "
+                    + parking.getNbrPlacesLibres() + " libres");
+            revenus.setText(String.format(Locale.FRANCE, "%.2f €", parking.getRevenusTotaux()));
+            kpiRefus.setText(String.valueOf(parking.getTotalRefus()));
+            kpiActifs.setText(String.valueOf(plan.nombreDeVoituresVisibles()));
+
+            // Jauge de saturation : vert -> ambre -> rouge
+            barreSaturation.setWidth(fondSaturation.getWidth() * taux);
+            barreSaturation.setFill(javafx.scene.paint.Color.web(
+                    taux >= 0.75 ? "#EF4444" : taux >= 0.5 ? "#F59E0B" : "#10B981"));
+
+            plan.rafraichirLeds();
             serieOccupation.getData().add(new XYChart.Data<>(
-                    LocalTime.now().format(FORMAT_HEURE), parking.getTauxOccupation() * 100));
+                    LocalTime.now().format(FORMAT_HEURE), taux * 100));
             if (serieOccupation.getData().size() > 60) {
                 serieOccupation.getData().remove(0);
             }

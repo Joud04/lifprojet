@@ -57,6 +57,7 @@ public class ParkingAnimationPane extends Pane {
 
     private final Map<String, VoitureSprite> voitures = new HashMap<>();
     private final Map<Integer, Rectangle> rectanglesPlaces = new HashMap<>();
+    private final Map<Integer, Circle> leds = new HashMap<>();
     private final List<Animation> animationsActives = new ArrayList<>();
     private final List<String> plaquesGarees = new ArrayList<>();
 
@@ -78,7 +79,8 @@ public class ParkingAnimationPane extends Pane {
         setPrefSize(880, 700);
         setMinSize(880, 700);
         setMaxSize(880, 700);
-        setStyle("-fx-background-color: #2f3b46; -fx-background-radius: 12;");
+        setStyle("-fx-background-color: #16202E; -fx-background-radius: 14; "
+                + "-fx-border-color: #334155; -fx-border-radius: 14; -fx-border-width: 1;");
 
         dessinerVoies();
         dessinerPlaces();
@@ -97,7 +99,7 @@ public class ParkingAnimationPane extends Pane {
     // ------------------------------------------------------------------
 
     private void dessinerVoies() {
-        Color asphalte = Color.web("#3c464e");
+        Color asphalte = Color.web("#27313D");
 
         // Allée verticale d'entrée et voie de sortie
         getChildren().add(rectangle(ALLEE_X - DEMI_VOIE, 110, 2 * DEMI_VOIE, 620, asphalte));
@@ -118,7 +120,10 @@ public class ParkingAnimationPane extends Pane {
             ligne.setStrokeWidth(2);
             ligne.getStrokeDashArray().addAll(14.0, 12.0);
             getChildren().add(ligne);
-            getChildren().add(fleche(460, y, 90));   // circulation vers la droite
+            // Chevrons de circulation vers la droite
+            getChildren().add(fleche(340, y, 90));
+            getChildren().add(fleche(500, y, 90));
+            getChildren().add(fleche(660, y, 90));
         }
         Line ligneEntree = new Line(ALLEE_X, 130, ALLEE_X, 720);
         ligneEntree.setStroke(Color.web("#ffffff", 0.35));
@@ -149,8 +154,42 @@ public class ParkingAnimationPane extends Pane {
             picto.setX(x + SLOT_W / 2 - 11);
             picto.setY(y + SLOT_H / 2 + 8);
 
-            getChildren().addAll(sol, picto);
+            // Numéro de place peint au sol
+            Text numero = new Text(String.format("%02d", place.id()));
+            numero.setFont(Font.font("Consolas", 11));
+            numero.setFill(Color.web("#ffffff", 0.45));
+            numero.setX(x + 6);
+            numero.setY(y + 14);
+
+            // Pastille LED d'état (verte libre / rouge occupée, teinte par type)
+            Circle led = new Circle(x + SLOT_W - 10, y + 10, 4);
+            leds.put(place.id(), led);
+
+            getChildren().addAll(sol, picto, numero, led);
         }
+        rafraichirLeds();
+    }
+
+    /** Met à jour la couleur et le halo des LED selon l'état réel du parking. */
+    public void rafraichirLeds() {
+        for (Parking.EtatPlace place : parking.etatDesPlaces()) {
+            Circle led = leds.get(place.id());
+            if (led == null) {
+                continue;
+            }
+            Color couleur = place.occupee() ? Color.web("#EF4444") : couleurLedLibre(place.type());
+            led.setFill(couleur);
+            led.setEffect(new javafx.scene.effect.DropShadow(8, couleur));
+        }
+    }
+
+    private static Color couleurLedLibre(TypePlace type) {
+        return switch (type) {
+            case VIP -> Color.web("#f1c40f");
+            case HANDICAPE -> Color.web("#4da3ff");
+            case ELECTRIQUE -> Color.web("#22D3EE");
+            case STANDARD -> Color.web("#39FF88");
+        };
     }
 
     // ------------------------------------------------------------------
