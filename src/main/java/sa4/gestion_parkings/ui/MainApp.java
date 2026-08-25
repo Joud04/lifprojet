@@ -41,6 +41,7 @@ public class MainApp extends Application {
     private Stage stage;
     private SimulationView vueLyon;
     private SimulationView vueVilleurbanne;
+    private sa4.gestion_parkings.ui3d.Parking3DView vue3d;
 
     public static void main(String[] args) {
         launch(args);
@@ -51,6 +52,7 @@ public class MainApp extends Application {
         this.stage = primaryStage;
         vueLyon = new SimulationView("Lyon", new NegociationStandard());
         vueVilleurbanne = new SimulationView("Villeurbanne", new NegociationDynamique());
+        vue3d = new sa4.gestion_parkings.ui3d.Parking3DView();
 
         stage.setTitle("Parkings intelligents");
         afficherAccueil(false);
@@ -82,7 +84,8 @@ public class MainApp extends Application {
         // ---- Cartes de sélection ----
         HBox cartes = new HBox(28,
                 carteSite(vueLyon, "Tarification Standard", "badge-bleu"),
-                carteSite(vueVilleurbanne, "Tarification Dynamique IA", "badge-vert"));
+                carteSite(vueVilleurbanne, "Tarification Dynamique IA", "badge-vert"),
+                carteCommand3D());
         cartes.setAlignment(Pos.CENTER);
         cartes.setPadding(new Insets(10));
 
@@ -154,6 +157,57 @@ public class MainApp extends Application {
         carte.setOnMouseClicked(e -> ouvrirSupervision(vue));
         installerSurvol(carte);
         return carte;
+    }
+
+    /** Carte du viewport 3D « Parking Command 3D » (48 places, moteur natif). */
+    private VBox carteCommand3D() {
+        Parking parking = vue3d.getParking();
+
+        Label nom = new Label("Parking Command 3D");
+        nom.getStyleClass().add("carte-ville-titre");
+
+        Circle pastille = new Circle(4, Color.web("#00F0FF"));
+        pastille.setEffect(new javafx.scene.effect.DropShadow(6, (Color) pastille.getFill()));
+        Label badge = new Label("Rendu 3D Natif · 48 places");
+        badge.getStyleClass().addAll("badge", "badge-bleu");
+        HBox ligneBadge = new HBox(8, pastille, badge);
+        ligneBadge.setAlignment(Pos.CENTER_LEFT);
+
+        Label description = new Label(
+                "Viewport 3D temps réel : caméras orbite / poursuite / pilote,\n"
+                        + "cycle jour-nuit, super-pouvoirs et inspecteur de véhicule.");
+        description.getStyleClass().add("compteur-capacite");
+
+        HBox metriques = new HBox(24,
+                metrique(parking.getNbrPlaces() + "", "Places"),
+                metrique("3×2×8", "Topologie"),
+                metrique("4", "Caméras"));
+
+        Button lancer = new Button("Entrer dans le viewport 3D  ➜");
+        lancer.getStyleClass().add("bouton-principal");
+        lancer.setMaxWidth(Double.MAX_VALUE);
+        lancer.setOnAction(e -> ouvrirCommand3D());
+
+        Region ressort = new Region();
+        VBox.setVgrow(ressort, Priority.ALWAYS);
+        VBox carte = new VBox(14, nom, ligneBadge, description, metriques, ressort, lancer);
+        carte.getStyleClass().add("carte-ville");
+        carte.setPrefSize(400, 300);
+        carte.setOnMouseClicked(e -> ouvrirCommand3D());
+        installerSurvol(carte);
+        return carte;
+    }
+
+    private void ouvrirCommand3D() {
+        FadeTransition sortie = new FadeTransition(Duration.millis(320), stage.getScene().getRoot());
+        sortie.setFromValue(1.0);
+        sortie.setToValue(0.0);
+        sortie.setOnFinished(e -> {
+            vue3d = new sa4.gestion_parkings.ui3d.Parking3DView();
+            vue3d.afficher(stage, () -> afficherAccueil(true));
+            fonduEntrant(stage.getScene().getRoot());
+        });
+        sortie.play();
     }
 
     private VBox metrique(String valeur, String libelle) {
